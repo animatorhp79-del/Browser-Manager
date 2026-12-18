@@ -25,8 +25,8 @@ const migration1: Migration = (db) => {
       last_test_country TEXT,
       last_test_ok INTEGER,
       last_test_latency_ms INTEGER,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     );
     CREATE TABLE IF NOT EXISTS profiles (
       id TEXT PRIMARY KEY,
@@ -37,8 +37,8 @@ const migration1: Migration = (db) => {
       user_data_dir TEXT NOT NULL UNIQUE,
       incognito_default INTEGER NOT NULL DEFAULT 0,
       block_location_default INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
       last_launched_at TEXT,
       FOREIGN KEY (browser_id) REFERENCES browsers(id),
       FOREIGN KEY (proxy_id) REFERENCES proxies(id) ON DELETE SET NULL

@@ -131,7 +131,7 @@ export function update(id: string, patch: ProxyPatch): void {
       params[key] = patch[key] as string | number | null
     }
   }
-  sets.push("updated_at = datetime('now')")
+  sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')")
   getDb().prepare(`UPDATE proxies SET ${sets.join(', ')} WHERE id = @id`).run(params)
 }
 
@@ -142,7 +142,7 @@ export function remove(id: string): void {
 export function setTestResult(id: string, result: ProxyTestResult): void {
   getDb()
     .prepare(
-      `UPDATE proxies SET last_test_at = datetime('now'), last_test_ip = @ip,
+      `UPDATE proxies SET last_test_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), last_test_ip = @ip,
          last_test_country = @country, last_test_ok = @ok, last_test_latency_ms = @latencyMs
        WHERE id = @id`
     )

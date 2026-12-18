@@ -1,5 +1,6 @@
 import { getDb } from '../index'
 import type { BrowserId, Profile } from '@shared/types'
+import { matchesSearch } from '@shared/search'
 
 interface ProfileRow {
   id: string
@@ -37,19 +38,17 @@ export interface ProfileListFilter {
 }
 
 export function list(filter: ProfileListFilter = {}): Profile[] {
-  const where: string[] = []
-  const params: Record<string, string> = {}
-  if (filter.browserId) {
-    where.push('browser_id = @browserId')
-    params.browserId = filter.browserId
-  }
-  if (filter.search) {
-    where.push('(name LIKE @search OR notes LIKE @search)')
-    params.search = `%${filter.search}%`
-  }
-  const sql = `SELECT * FROM profiles${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC`
-  const rows = getDb().prepare(sql).all(params) as ProfileRow[]
-  return rows.map(toProfile)
+  const db = getDb()
+  const rows = (
+    filter.browserId
+      ? db.prepare('SELECT * FROM profiles WHERE browser_id = ? ORDER BY created_at DESC').all(filter.browserId)
+      : db.prepare('SELECT * FROM profiles ORDER BY created_at DESC').all()
+  ) as ProfileRow[]
+  const profiles = rows.map(toProfile)
+  // Không dùng LIKE: SQLite chỉ bỏ qua hoa/thường với ASCII và coi % _ là ký tự đại diện.
+  // Lọc bằng JS để "an do" / "ấn độ" đều khớp "Ấn Độ" (số profile nhỏ, chi phí không đáng kể).
+  const search = filter.search
+  return search ? profiles.filter((p) => matchesSearch(search, p.name, p.notes)) : profiles
 }
 
 export function get(id: string): Profile | null {
@@ -94,7 +93,7 @@ export function update(id: string, patch: ProfilePatch): void {
     sets.push('block_location_default = @blockLocationDefault')
     params.blockLocationDefault = patch.blockLocationDefault ? 1 : 0
   }
-  sets.push("updated_at = datetime('now')")
+  sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')")
   getDb().prepare(`UPDATE profiles SET ${sets.join(', ')} WHERE id = @id`).run(params)
 }
 
@@ -104,7 +103,7 @@ export function remove(id: string): void {
 
 export function setLastLaunched(id: string): void {
   getDb()
-    .prepare("UPDATE profiles SET last_launched_at = datetime('now') WHERE id = ?")
+    .prepare("UPDATE profiles SET last_launched_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?")
     .run(id)
 }
 
