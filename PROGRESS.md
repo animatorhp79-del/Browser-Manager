@@ -30,7 +30,7 @@
 ## Lệch spec đã chấp nhận
 _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
-- 
+- S01: dùng phiên bản mới thay cho SPEC mục 2 — Electron 44 (SPEC 30), React 19 (18.3), Vite 8 (5.2), framer-motion 15 (11), lucide-react 1.x (0.4), electron-builder 26 (24). Lý do: bản mới nhất tại thời điểm làm, Electron 30 đã hết hỗ trợ bảo mật. Đã kiểm: mọi icon mockup dùng đều có trong lucide 1.x; better-sqlite3 13 dùng prebuild N-API, chạy được trong Electron 44 không cần rebuild. Lát sau KHÔNG hạ phiên bản.
 
 ## Lỗi đã biết / nợ kỹ thuật
 
@@ -44,6 +44,7 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - Cách kiểm tra: npm install xong, postinstall rebuild better-sqlite3 cho Electron 44.13.3 không lỗi; npm run typecheck pass; npm run build pass (out/main, out/preload, out/renderer). Node v26.13.1, npm 11.20.0.
 - Còn dở / cần lát sau biết: chưa kiểm chứng GUI bằng npm run dev (làm qua SSH); S02 làm Tailwind + tokens. Cảnh báo peer eslint khi npm install (không chặn build).
 - Lỗi đã biết: không.
+- Đã sửa theo review: preload chỉ expose `window.api` (bỏ `window.electron`/ipcRenderer, gỡ @electron-toolkit/preload); xoá ipcMain 'ping'; appId + AppUserModelId = com.browsermanager.app; bỏ author/homepage template; index.html lang="vi"; gỡ @types/uuid (uuid 14 có sẵn kiểu). Reviewer đã chạy thử app 15s không lỗi. App.tsx còn hex tạm — S02 thay bằng token. electron-builder.yml còn phần mac/linux/publish mẫu — S19 dọn.
 
 <!--
 Mẫu:

@@ -1,4 +1,4 @@
-appId: com.electron.app
+appId: com.browsermanager.app
 productName: Browser Manager
 directories:
   buildResources: build
