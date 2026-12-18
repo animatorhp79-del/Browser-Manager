@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { cn } from './lib/cn'
+import type { AppSettings } from '@shared/types'
 
 const BG_TOKENS = ['--bg-base', '--bg-elevated', '--bg-surface', '--bg-hover', '--bg-active']
 const TEXT_TOKENS = ['--text-primary', '--text-secondary', '--text-muted']
 const SEMANTIC_TOKENS = ['--success', '--warning', '--danger', '--info']
 
 function App(): React.JSX.Element {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [theme, setTheme] = useState<AppSettings['theme']>('dark')
 
   const toggleTheme = (): void => {
     const next = theme === 'dark' ? 'light' : 'dark'

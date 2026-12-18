@@ -2,6 +2,10 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import type { AppSettings } from '@shared/types'
+
+// Kiểm chứng alias @shared ở main (S03); settings thật đọc từ DB ở S17.
+const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
 
 function createWindow(): void {
   // Create the browser window.
@@ -11,7 +15,7 @@ function createWindow(): void {
     height: 800,
     minWidth: 960,
     minHeight: 600,
-    backgroundColor: '#0B0D12',
+    backgroundColor: DEFAULT_SETTINGS.theme === 'dark' ? '#0B0D12' : '#FFFFFF',
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),

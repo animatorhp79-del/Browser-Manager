@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | S01 | Khởi tạo dự án electron-vite + git | [x] | 2026-12-18 | Electron 44.13.3, Node v26.13.1; typecheck+build pass |
 | S02 | Tailwind + design tokens + helpers | [x] | 2026-12-18 | Tokens dark/light, globals, cn/strings, token preview; typecheck+build pass |
-| S03 | Shared types + AppError + IPC wrapper | [ ] | | |
+| S03 | Shared types + AppError + IPC wrapper | [x] | 2026-12-19 | Shared contract + alias @shared; typecheck+build pass |
 | S04 | Database + migrations + repositories | [ ] | | |
 | S05 | Browser detector + preload API + window controls | [ ] | | |
 | S06 | UI primitives | [ ] | | |
@@ -39,6 +39,13 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - (S02) Focus ring toàn cục dùng box-shadow → thay bóng đổ riêng của phần tử khi focus; Button/Card ở S06 cần kiểm tra lại.
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
+
+### S03 — Shared types + AppError + IPC wrapper — 2026-12-19
+- Đã làm: src/shared/types.ts (BrowserId/ProxyType/BrowserInfo/Proxy không password chỉ hasPassword/ProxyInput password?+clearPassword?/Profile/CreateProfileInput/UpdateProfileInput Partial không userDataDir+browserId kèm ghi chú không cho đổi browser/ProfileFilter/LaunchOptions/ProxyTestResult/ProfileStatus/AppSettings{theme}); src/shared/errors.ts (ErrorCode SPEC §9 + REVIEW bổ sung, AppError{code,params}, IpcResult<T>); src/shared/ipc.ts (IPC browsers/profiles/proxies/app/window, EVENTS, EventPayloads generic map, interface Api theo SPEC 6.7 + window.* + app.getSettings/setSettings thay setTheme + profiles.statuses() Record<string,ProfileStatus> + on() chỉ channel EVENTS); src/main/ipc/wrap.ts wrapHandler (AppError→{ok:false,error}, lỗi khác UNKNOWN params.err, log console.error ở main — log.ts chưa có, lát sau thay); src/shared/validation.ts validateProfileInput/validateProxyInput luật REVIEW C8 throw VALIDATION_ERROR{field}, hàm thuần; alias @shared cho main/preload/renderer trong electron.vite.config.ts + tsconfig.node/web (include src/shared).
+- File chính: src/shared/types.ts, src/shared/errors.ts, src/shared/ipc.ts, src/shared/validation.ts, src/main/ipc/wrap.ts, electron.vite.config.ts, tsconfig.node.json, tsconfig.web.json.
+- Cách kiểm tra: npm run typecheck pass (node+web); npm run build pass. Import thử @shared/types thật ở main (DEFAULT_SETTINGS: AppSettings dùng cho backgroundColor) và renderer (App.tsx useState<AppSettings['theme']>) — ghi chú: DEFAULT_SETTINGS tạm ở main, settings thật đọc DB ở S17.
+- Còn dở / cần lát sau biết: chưa implement service, preload thật ở S05 (unwrap IpcResult + throw lại AppError theo REVIEW C10); GUI chưa kiểm chứng qua SSH. Event windowMaximizedChanged payload chốt {isMaximized:boolean}.
+- Lỗi đã biết: không.
 
 ### S02 — Tailwind + design tokens + helpers — 2026-12-18
 - Đã làm: tailwind.config.js + postcss.config.js (content đúng renderer, fontFamily/fontSize UI_SPEC 2.3, borderRadius map var(--r-*), zIndex 60, không map màu); src/renderer/src/styles/tokens.css copy chính xác token dark/light + font vars + motion UI_SPEC 2.1/2.2/2.3/2.6; styles/globals.css (tailwind directives, import tokens, body var(--bg-base)/var(--text-primary) 13px antialiased, scrollbar 8px, keyframes ping-slow, user-select none trừ input/textarea, focus-visible UI_SPEC 8.2); import globals vào main.tsx; lib/cn.ts; lib/strings.ts STRINGS rỗng đủ nhóm app/sidebar/profile/proxy/launch/toast/error; App.tsx token preview tạm (5 ô bg, 3 màu text, 4 semantic, nút gradient, nút đổi data-theme) dùng bg-[var(--...)].

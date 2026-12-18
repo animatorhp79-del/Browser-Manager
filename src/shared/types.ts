@@ -1,0 +1,111 @@
+// Hợp đồng dữ liệu dùng chung main ↔ preload ↔ renderer (S03).
+// Renderer không bao giờ nhận password proxy đã giải mã (REVIEW D7).
+
+export type BrowserId = 'chrome' | 'edge' | 'coccoc'
+export type ProxyType = 'http' | 'https' | 'socks4' | 'socks5'
+export type Theme = 'dark' | 'light'
+
+export interface BrowserInfo {
+  id: BrowserId
+  displayName: string
+  installed: boolean
+  exePath: string | null
+  version: string | null
+  lastCheckedAt: string | null
+}
+
+export interface ProxyLastTest {
+  ok: boolean
+  ip: string | null
+  country: string | null
+  latencyMs: number | null
+  at: string
+}
+
+/** Proxy gửi sang renderer — KHÔNG có password, chỉ hasPassword (REVIEW D7). */
+export interface Proxy {
+  id: string
+  name: string
+  type: ProxyType
+  host: string
+  port: number
+  username: string | null
+  hasPassword: boolean
+  lastTest: ProxyLastTest | null
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Input tạo/sửa proxy.
+ * Khi sửa: password rỗng/undefined = giữ nguyên; có giá trị = thay mới;
+ * clearPassword = true = xoá mật khẩu (REVIEW D7).
+ */
+export interface ProxyInput {
+  name: string
+  type: ProxyType
+  host: string
+  port: number
+  username?: string | null
+  password?: string | null
+  clearPassword?: boolean
+}
+
+export interface Profile {
+  id: string
+  name: string
+  browserId: BrowserId
+  proxyId: string | null
+  notes: string
+  userDataDir: string
+  incognitoDefault: boolean
+  blockLocationDefault: boolean
+  createdAt: string
+  updatedAt: string
+  lastLaunchedAt: string | null
+}
+
+export interface CreateProfileInput {
+  name: string
+  browserId: BrowserId
+  proxyId?: string | null
+  notes?: string
+  incognitoDefault?: boolean
+  blockLocationDefault?: boolean
+}
+
+/**
+ * Patch sửa profile. Không có userDataDir và browserId:
+ * đổi browser sau khi tạo là KHÔNG cho phép (dữ liệu user-data-dir gắn với browser gốc).
+ */
+export type UpdateProfileInput = Partial<Omit<CreateProfileInput, 'browserId'>>
+
+export interface ProfileFilter {
+  browserId?: BrowserId
+  status?: 'running' | 'closed'
+  search?: string
+}
+
+export interface LaunchOptions {
+  profileId: string
+  incognito: boolean
+  blockLocation: boolean
+}
+
+export interface ProxyTestResult {
+  ok: boolean
+  ip?: string
+  country?: string
+  latencyMs?: number
+  error?: string
+}
+
+export interface ProfileStatus {
+  profileId: string
+  running: boolean
+  pid: number | null
+}
+
+export interface AppSettings {
+  theme: Theme
+}

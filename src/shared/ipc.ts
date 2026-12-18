@@ -1,0 +1,113 @@
+import type {
+  AppSettings,
+  BrowserInfo,
+  CreateProfileInput,
+  LaunchOptions,
+  Profile,
+  ProfileFilter,
+  ProfileStatus,
+  Proxy,
+  ProxyInput,
+  ProxyTestResult,
+  UpdateProfileInput
+} from './types'
+
+/** Channel ipcMain.handle — prefix browsers/profiles/proxies/app/window (REVIEW B9). */
+export const IPC = {
+  browsers: {
+    detect: 'browsers:detect',
+    list: 'browsers:list'
+  },
+  profiles: {
+    list: 'profiles:list',
+    get: 'profiles:get',
+    create: 'profiles:create',
+    update: 'profiles:update',
+    delete: 'profiles:delete',
+    launch: 'profiles:launch',
+    close: 'profiles:close',
+    statuses: 'profiles:statuses'
+  },
+  proxies: {
+    list: 'proxies:list',
+    create: 'proxies:create',
+    update: 'proxies:update',
+    delete: 'proxies:delete',
+    test: 'proxies:test'
+  },
+  app: {
+    openDataFolder: 'app:open-data-folder',
+    getVersion: 'app:get-version',
+    getSettings: 'app:get-settings',
+    setSettings: 'app:set-settings'
+  },
+  window: {
+    minimize: 'window:minimize',
+    toggleMaximize: 'window:toggle-maximize',
+    close: 'window:close',
+    isMaximized: 'window:is-maximized'
+  }
+} as const
+
+/** Event main → renderer. */
+export const EVENTS = {
+  profileStatusChanged: 'profile:status-changed',
+  profileLaunched: 'profile:launched',
+  profileClosed: 'profile:closed',
+  browsersUpdated: 'browsers:updated',
+  windowMaximizedChanged: 'window:maximized-changed'
+} as const
+
+export type EventChannel = (typeof EVENTS)[keyof typeof EVENTS]
+
+export interface EventPayloads {
+  [EVENTS.profileStatusChanged]: ProfileStatus
+  [EVENTS.profileLaunched]: { profileId: string; pid: number }
+  [EVENTS.profileClosed]: { profileId: string }
+  [EVENTS.browsersUpdated]: BrowserInfo[]
+  [EVENTS.windowMaximizedChanged]: { isMaximized: boolean }
+}
+
+/**
+ * Bề mặt window.api (SPEC 6.7, đã chỉnh theo prompt S03):
+ * thêm window.*, app.getSettings/setSettings thay setTheme,
+ * profiles.statuses() trả Record<string, ProfileStatus>,
+ * on() chỉ nhận channel thuộc EVENTS.
+ * Preload thật implement ở S05; preload unwrap IpcResult và throw lại AppError (REVIEW C10).
+ */
+export interface Api {
+  browsers: {
+    detect(): Promise<BrowserInfo[]>
+    list(): Promise<BrowserInfo[]>
+  }
+  profiles: {
+    list(filter?: ProfileFilter): Promise<Profile[]>
+    get(id: string): Promise<Profile | null>
+    create(input: CreateProfileInput): Promise<Profile>
+    update(id: string, patch: UpdateProfileInput): Promise<Profile>
+    delete(id: string): Promise<void>
+    launch(opts: LaunchOptions): Promise<{ pid: number }>
+    close(id: string): Promise<void>
+    statuses(): Promise<Record<string, ProfileStatus>>
+  }
+  proxies: {
+    list(): Promise<Proxy[]>
+    create(input: ProxyInput): Promise<Proxy>
+    update(id: string, patch: ProxyInput): Promise<Proxy>
+    delete(id: string): Promise<void>
+    test(id: string): Promise<ProxyTestResult>
+  }
+  app: {
+    openDataFolder(): Promise<void>
+    getVersion(): Promise<string>
+    getSettings(): Promise<AppSettings>
+    setSettings(settings: Partial<AppSettings>): Promise<AppSettings>
+  }
+  window: {
+    minimize(): Promise<void>
+    toggleMaximize(): Promise<void>
+    close(): Promise<void>
+    isMaximized(): Promise<boolean>
+  }
+  on<C extends EventChannel>(channel: C, handler: (payload: EventPayloads[C]) => void): () => void
+}
