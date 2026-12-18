@@ -9,7 +9,7 @@
 | S01 | Khởi tạo dự án electron-vite + git | [x] | 2026-12-18 | Electron 44.13.3, Node v26.13.1; typecheck+build pass |
 | S02 | Tailwind + design tokens + helpers | [x] | 2026-12-18 | Tokens dark/light, globals, cn/strings, token preview; typecheck+build pass |
 | S03 | Shared types + AppError + IPC wrapper | [x] | 2026-12-19 | Shared contract + alias @shared; typecheck+build pass |
-| S04 | Database + migrations + repositories | [ ] | | |
+| S04 | Database + migrations + repositories | [x] | 2026-12-19 | SQLite WAL, migration1, repos; DB thật đã tạo, typecheck+build pass |
 | S05 | Browser detector + preload API + window controls | [ ] | | |
 | S06 | UI primitives | [ ] | | |
 | S07 | App shell (TitleBar, Sidebar, Header, StatusBar) + stores | [ ] | | |
@@ -39,6 +39,14 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - (S02) Focus ring toàn cục dùng box-shadow → thay bóng đổ riêng của phần tử khi focus; Button/Card ở S06 cần kiểm tra lại.
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
+
+### S04 — Database + migrations + repositories — 2026-12-19
+- Đã làm: src/main/utils/paths.ts (getUserDataDir/getDbPath/getProfilesBaseDir/getProfileDir/getLogPath); src/main/utils/log.ts info/warn/error console + file logs/app.log append, xoay vòng >5MB sang app.log.1; wrap.ts chuyển console.error sang log.error; src/main/db/index.ts openDb singleton better-sqlite3 WAL + foreign_keys, file hỏng → đổi tên .corrupt-<timestamp> (+wal/shm), tạo mới, getStartupWarnings() chứa DB_CORRUPTED; migrations.ts theo PRAGMA user_version trong transaction, migration1 browsers/proxies(+last_test_latency_ms)/profiles/index/settings, KHÔNG profiles_fts/trigger (REVIEW D2), seed 3 browser; repos browsers/profiles/proxies/settings với mapper snake↔camel, toPublicProxy hasPassword không password, proxies get trả passwordEnc nội bộ main; main/index.ts openDb khi whenReady.
+- File chính: src/main/utils/paths.ts, src/main/utils/log.ts, src/main/db/index.ts, src/main/db/migrations.ts, src/main/db/repos/*.repo.ts, src/main/index.ts, src/main/ipc/wrap.ts.
+- Đường dẫn DB thực tế: C:\Users\Admin\AppData\Roaming\Browser Manager\browser-manager.db (log: ...\logs\app.log).
+- Cách kiểm tra: typecheck pass, build pass; chạy app build thật 3 lần, log đều "DB ready, user_version=1, browsers=3, profiles=0, proxies=0"; lần 2 không seed trùng; xoá DB (rỗng) chạy lại tạo mới bình thường.
+- Còn dở / cần lát sau biết: chưa IPC/service/tạo thư mục profile (đúng phạm vi); repo delete export qua alias remove as delete (delete là từ khoá); validation đã có validateCreate/UpdateProfileInput từ S03, service S09/S11 gọi; GUI chưa kiểm chứng trực tiếp qua SSH.
+- Lỗi đã biết: không.
 
 ### S03 — Shared types + AppError + IPC wrapper — 2026-12-19
 - Đã làm: src/shared/types.ts (BrowserId/ProxyType/BrowserInfo/Proxy không password chỉ hasPassword/ProxyInput password?+clearPassword?/Profile/CreateProfileInput/UpdateProfileInput Partial không userDataDir+browserId kèm ghi chú không cho đổi browser/ProfileFilter/LaunchOptions/ProxyTestResult/ProfileStatus/AppSettings{theme}); src/shared/errors.ts (ErrorCode SPEC §9 + REVIEW bổ sung, AppError{code,params}, IpcResult<T>); src/shared/ipc.ts (IPC browsers/profiles/proxies/app/window, EVENTS, EventPayloads generic map, interface Api theo SPEC 6.7 + window.* + app.getSettings/setSettings thay setTheme + profiles.statuses() Record<string,ProfileStatus> + on() chỉ channel EVENTS); src/main/ipc/wrap.ts wrapHandler (AppError→{ok:false,error}, lỗi khác UNKNOWN params.err, log console.error ở main — log.ts chưa có, lát sau thay); src/shared/validation.ts validateProfileInput/validateProxyInput luật REVIEW C8 throw VALIDATION_ERROR{field}, hàm thuần; alias @shared cho main/preload/renderer trong electron.vite.config.ts + tsconfig.node/web (include src/shared).

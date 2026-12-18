@@ -3,6 +3,8 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import type { AppSettings } from '@shared/types'
+import { openDb } from './db'
+import * as log from './utils/log'
 
 // Kiểm chứng alias @shared ở main (S03); settings thật đọc từ DB ở S17.
 const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
@@ -59,6 +61,12 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+
+  try {
+    openDb()
+  } catch (err) {
+    log.error('Không mở được DB:', err)
+  }
 
   createWindow()
 

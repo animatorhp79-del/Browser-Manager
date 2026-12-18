@@ -1,4 +1,5 @@
 import { AppError, type IpcResult } from '@shared/errors'
+import * as log from '../utils/log'
 
 /**
  * Bọc handler IPC (REVIEW C10): AppError → { ok:false, error },
@@ -14,11 +15,11 @@ export function wrapHandler<Args extends unknown[], T>(
       return { ok: true, data }
     } catch (err) {
       if (err instanceof AppError) {
-        console.error(`[ipc] AppError ${err.code}`, err.params ?? '')
+        log.error(`[ipc] AppError ${err.code}`, err.params ?? '')
         return { ok: false, error: { code: err.code, params: err.params } }
       }
       const message = err instanceof Error ? err.message : String(err)
-      console.error('[ipc] UNKNOWN', err)
+      log.error('[ipc] UNKNOWN', err)
       return { ok: false, error: { code: 'UNKNOWN', params: { err: message } } }
     }
   }
