@@ -80,6 +80,7 @@ Mẫu:
 - Đã làm:
 - File chính:
 - Cách kiểm tra:
+- Trường hợp lỗi/biên (từng dòng trong prompt → Đạt / Không đạt / CHƯA KIỂM CHỨNG + lý do):
 - Còn dở / cần lát sau biết:
 - Lỗi đã biết:
 -->

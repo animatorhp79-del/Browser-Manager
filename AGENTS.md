@@ -34,6 +34,31 @@ Khi mâu thuẫn → theo thứ tự trên. Không chắc → **dừng và hỏi
 - Không `console.log` sót trong renderer; main dùng `log.ts` đơn giản (`info/warn/error`).
 - Tên file component: PascalCase. Hàm/biến: camelCase. Hằng: UPPER_SNAKE.
 
+## 4b. Luật kỹ thuật bắt buộc (rút ra từ review S01–S04 — áp dụng cho MỌI lát)
+1. **Thời gian:** luôn ISO UTC có `Z`. SQL dùng `strftime('%Y-%m-%dT%H:%M:%fZ','now')`, KHÔNG `datetime('now')`. JS dùng `new Date().toISOString()`. Hiển thị cho người dùng: `Intl.DateTimeFormat('vi-VN')` / thời gian tương đối ở renderer.
+2. **Tìm kiếm chữ:** luôn qua `matchesSearch` / `normalizeSearch` trong `src/shared/search.ts` (bỏ dấu, đ→d, không phân biệt hoa thường). KHÔNG dùng SQL `LIKE` cho tìm kiếm của người dùng.
+3. **Dữ liệu IPC từ renderer là không tin cậy:** handler nhận `unknown`, kiểm bằng hàm trong `src/shared/validation.ts` (thêm hàm mới vào đó nếu cần) → sai kiểu luôn là `VALIDATION_ERROR {field}`, không bao giờ rơi vào `UNKNOWN`.
+4. **Lỗi main → renderer là MÃ, không phải câu chữ:** main trả `code` (+ `params`); câu tiếng Việt chỉ nằm trong `src/renderer/src/lib/strings.ts`. Ngoại lệ duy nhất: hộp thoại native do main tự hiện (`dialog.showMessageBox`) → chuỗi gom trong `src/main/strings.ts`.
+5. **File trên Windows:**
+   - Đóng handle (DB, stream) TRƯỚC khi rename/xoá — Windows không cho rename file đang mở.
+   - Lỗi `EBUSY`/`EPERM` khi xoá/rename: thử lại 3 lần cách 500ms rồi mới báo lỗi.
+   - So sánh/kiểm tra đường dẫn: `path.resolve` + `toLowerCase()`; kiểm "nằm trong thư mục X" bằng `path.relative` (không bắt đầu bằng `..`, không tuyệt đối), KHÔNG dùng `startsWith`.
+6. **Process con (PowerShell, reg, taskkill):**
+   - `windowsHide: true`, có timeout và kill khi treo.
+   - PowerShell: đầu script luôn có `[Console]::OutputEncoding=[Text.Encoding]::UTF8;` (tên người dùng có dấu như `C:\Users\Phúc` sẽ bị vỡ nếu thiếu).
+   - KHÔNG parse chữ phụ thuộc ngôn ngữ Windows (ví dụ "(Default)" sẽ thành "(Mặc định)"); dựa vào exit code hoặc JSON.
+   - `spawn` với mảng args: KHÔNG tự thêm dấu nháy quanh đường dẫn (Node tự quote).
+7. **Gửi event tới renderer:** luôn kiểm `!win.isDestroyed()` trước `webContents.send`.
+8. **Đăng ký `ipcMain.handle` đúng 1 lần** (không đặt trong `createWindow`).
+9. **Thư viện ESM-only** (uuid@14, proxy-chain@3…): main build ra CommonJS. Ưu tiên API có sẵn (`crypto.randomUUID()` thay uuid). Nếu bắt buộc dùng mà gặp `ERR_REQUIRE_ESM` → cấu hình electron-vite bundle package đó và ghi vào PROGRESS.md.
+10. **Không để sót code mẫu** của template/scaffold (`ping`, `com.electron`, demo…), không `console.log` — main dùng `log.ts`. Không log mật khẩu/`passwordEnc` (kể cả khi log nguyên object).
+11. **SPEC có code mẫu sai:** prompt của lát có mục "⚠ SPEC SAI" thì làm theo prompt, không làm theo code mẫu SPEC.
+
+## 4c. Kiểm tra & bàn giao trung thực
+- Mỗi lát phải chạy **cả trường hợp lỗi** ghi trong mục "Kiểm tra" của prompt, không chỉ trường hợp chạy được.
+- Cái gì AI không tự chạy được (cần GUI, browser thật, proxy thật) → ghi rõ **"CHƯA KIỂM CHỨNG — cần người dùng"** + các bước để người dùng tự test. KHÔNG ghi "đã kiểm tra" khi chưa chạy.
+- Có thể viết script kiểm tra tạm trong `scripts/dev/` (không đưa vào build) để test hàm thuần / service; ghi cách chạy vào bàn giao.
+
 ## 5. Không được làm
 - Không đổi tech stack, không thêm thư viện ngoài danh sách trong `REVIEW.md`/`SPEC.md` mà không ghi lý do vào `PROGRESS.md`.
 - Không dùng extension MV3 cho proxy auth (xem REVIEW D1).

@@ -26,7 +26,7 @@
 
 ### A2. FTS5 schema sai
 `profiles_fts` khai báo `content='profiles'` nhưng có cột `profile_id` không tồn tại trong bảng `profiles` → lỗi "no such column" khi truy vấn/xoá.
-**QUYẾT ĐỊNH D2:** **Bỏ FTS5 và các trigger.** Tìm kiếm dùng `WHERE name LIKE ? OR notes LIKE ?` (đủ nhanh với < 1000 profile). Có thể lọc ở renderer luôn.
+**QUYẾT ĐỊNH D2:** **Bỏ FTS5 và các trigger.** ~~Tìm kiếm dùng `LIKE`~~ → *(sửa sau review S04)* **không dùng `LIKE`**: SQLite `LIKE` chỉ bỏ qua hoa/thường với ASCII ("ấn độ" không khớp "Ấn Độ") và coi `%` `_` là ký tự đại diện. Tìm kiếm lọc bằng JS qua `src/shared/search.ts` (`matchesSearch`: bỏ dấu, đ→d, không phân biệt hoa thường) — dùng cả ở main lẫn renderer.
 
 ### A3. Regex đọc `--user-data-dir` sai khi đường dẫn có dấu cách
 SPEC dùng `--user-data-dir="?([^"\s]+)"?` → hỏng với `C:\Users\Nguyen Van A\...`.
@@ -52,6 +52,16 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 
 ### A7. Mật khẩu proxy lọt sang renderer
 **QUYẾT ĐỊNH D7:** Renderer **không bao giờ** nhận password đã giải mã. Kiểu `Proxy` gửi sang renderer có `hasPassword: boolean`. Khi sửa proxy: password rỗng = giữ nguyên; có giá trị = thay mới; có nút "Xoá mật khẩu" riêng.
+
+### A8. Bổ sung sau review S01–S04 (áp dụng cho các lát còn lại)
+- **D8 — Thời gian:** SPEC §5 dùng `datetime('now')` → JS hiểu thành giờ địa phương, lệch 7 tiếng. Chốt: ISO UTC có `Z` ở mọi nơi (AGENTS 4b.1).
+- **D9 — Mã hoá output process con:** PowerShell/reg trả output theo code page của Windows → đường dẫn có dấu (`C:\Users\Phúc`) bị vỡ. Chốt: dùng PowerShell với `[Console]::OutputEncoding=UTF8` + `ConvertTo-Json`; KHÔNG dùng `reg.exe` (nhãn "(Default)" còn bị dịch theo ngôn ngữ Windows).
+- **D10 — Theme không nháy:** CSP hiện có (`script-src 'self'`) chặn script inline nên cách "script inline đọc localStorage" của prompt S07 cũ không chạy. Chốt: main đọc theme từ DB trước khi tạo cửa sổ → `backgroundColor` đúng theme + truyền `--bm-theme=<theme>` qua `webPreferences.additionalArguments`; preload expose `window.api.initialTheme` (đồng bộ); `main.tsx` set `data-theme` trước khi render.
+- **D11 — ID:** dùng `crypto.randomUUID()` (có sẵn trong Node) thay thư viện `uuid` (uuid@14 chỉ có ESM, main build ra CommonJS). Gỡ `uuid` khỏi dependencies ở S09.
+- **D12 — Kết quả test proxy:** `ProxyTestResult.error` là **mã** (`REFUSED` | `TIMEOUT` | `AUTH_FAILED` | `NOT_FOUND` | `SOCKS_AUTH_FAILED` | `BAD_RESPONSE` | `OTHER`) + `detail?: string` (thông báo gốc, để log/tooltip). Renderer map mã sang tiếng Việt (AGENTS 4b.4).
+- **D13 — Chống lộ IP thật qua WebRTC khi dùng proxy:** profile có proxy → thêm `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`. Không có proxy → không thêm.
+- **D14 — Tránh hộp thoại "Khôi phục trang" sau khi đóng cưỡng bức (`/F`):** trước mỗi lần launch, merge Preferences `profile.exit_type = "Normal"`, `profile.exited_cleanly = true`.
+- **D15 — Double-click title bar:** vùng `-webkit-app-region: drag` trên Windows tự xử lý double-click = maximize/restore. KHÔNG tự gắn `onDoubleClick` (sẽ bật/tắt 2 lần).
 
 ---
 
