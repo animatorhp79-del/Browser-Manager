@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+
   /* ── Surface hierarchy ──────────────────────────────── */
   --bg-base:        #0B0D12;   /* Nền toàn app */
   --bg-elevated:    #131722;   /* Card, panel, sidebar */
@@ -67,6 +69,8 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+
   --bg-base:        #F7F8FB;
   --bg-elevated:    #FFFFFF;
   --bg-surface:     #F1F3F9;

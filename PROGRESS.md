@@ -34,7 +34,9 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
 ## Lỗi đã biết / nợ kỹ thuật
 
-- 
+- (S02) fontSize trong tailwind.config.js chưa kèm fontWeight: component tự thêm `font-semibold` cho text-xs / text-lg / text-xl / text-2xl theo UI_SPEC 2.3 (lưu ý S06).
+- (S02) `user-select: none` toàn cục: chữ mono người dùng cần copy (đường dẫn, PID, IP, host:port) phải thêm class `select-text` (lưu ý S10, S13, S15).
+- (S02) Focus ring toàn cục dùng box-shadow → thay bóng đổ riêng của phần tử khi focus; Button/Card ở S06 cần kiểm tra lại.
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
 
@@ -44,6 +46,7 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - Cách kiểm tra: npm run typecheck pass; npm run build pass; CSS build ra chứa --bg-base, data-theme light, ping-slow.
 - Còn dở / cần lát sau biết: chưa kiểm chứng GUI bằng npm run dev (làm qua SSH) — cần Phúc mở dev, bấm đổi theme kiểm tra 2 theme. Token preview sẽ bị thay ở S07. Font hệ thống Inter/Segoe UI, không CDN.
 - Lỗi đã biết: không.
+- Đã sửa theo review: thêm `color-scheme` dark/light vào tokens.css để control gốc (select, checkbox, scrollbar textarea) theo theme. Reviewer đã xem cả 2 theme trên bản build: đúng. Ghi 3 mục nợ kỹ thuật cho S06/S10/S13/S15.
 
 
 ### S01 — Khởi tạo dự án electron-vite + git — 2026-12-18
