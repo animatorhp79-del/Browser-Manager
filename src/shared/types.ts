@@ -1,8 +1,11 @@
 // Hợp đồng dữ liệu dùng chung main ↔ preload ↔ renderer (S03).
 // Renderer không bao giờ nhận password proxy đã giải mã (REVIEW D7).
 
-export type BrowserId = 'chrome' | 'edge' | 'coccoc'
-export type ProxyType = 'http' | 'https' | 'socks4' | 'socks5'
+export const BROWSER_IDS = ['chrome', 'edge', 'coccoc'] as const
+export const PROXY_TYPES = ['http', 'https', 'socks4', 'socks5'] as const
+
+export type BrowserId = (typeof BROWSER_IDS)[number]
+export type ProxyType = (typeof PROXY_TYPES)[number]
 export type Theme = 'dark' | 'light'
 
 export interface BrowserInfo {

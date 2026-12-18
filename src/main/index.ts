@@ -15,7 +15,7 @@ function createWindow(): void {
     height: 800,
     minWidth: 960,
     minHeight: 600,
-    backgroundColor: DEFAULT_SETTINGS.theme === 'dark' ? '#0B0D12' : '#FFFFFF',
+    backgroundColor: DEFAULT_SETTINGS.theme === 'dark' ? '#0B0D12' : '#F7F8FB',
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
