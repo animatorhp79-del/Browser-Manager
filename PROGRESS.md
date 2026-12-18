@@ -7,7 +7,7 @@
 | Lát | Tên | Trạng thái | Ngày | Ghi chú ngắn |
 |---|---|---|---|---|
 | S01 | Khởi tạo dự án electron-vite + git | [x] | 2026-12-18 | Electron 44.13.3, Node v26.13.1; typecheck+build pass |
-| S02 | Tailwind + design tokens + helpers | [ ] | | |
+| S02 | Tailwind + design tokens + helpers | [x] | 2026-12-18 | Tokens dark/light, globals, cn/strings, token preview; typecheck+build pass |
 | S03 | Shared types + AppError + IPC wrapper | [ ] | | |
 | S04 | Database + migrations + repositories | [ ] | | |
 | S05 | Browser detector + preload API + window controls | [ ] | | |
@@ -37,6 +37,14 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - 
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
+
+### S02 — Tailwind + design tokens + helpers — 2026-12-18
+- Đã làm: tailwind.config.js + postcss.config.js (content đúng renderer, fontFamily/fontSize UI_SPEC 2.3, borderRadius map var(--r-*), zIndex 60, không map màu); src/renderer/src/styles/tokens.css copy chính xác token dark/light + font vars + motion UI_SPEC 2.1/2.2/2.3/2.6; styles/globals.css (tailwind directives, import tokens, body var(--bg-base)/var(--text-primary) 13px antialiased, scrollbar 8px, keyframes ping-slow, user-select none trừ input/textarea, focus-visible UI_SPEC 8.2); import globals vào main.tsx; lib/cn.ts; lib/strings.ts STRINGS rỗng đủ nhóm app/sidebar/profile/proxy/launch/toast/error; App.tsx token preview tạm (5 ô bg, 3 màu text, 4 semantic, nút gradient, nút đổi data-theme) dùng bg-[var(--...)].
+- File chính: tailwind.config.js, postcss.config.js, src/renderer/src/styles/tokens.css, src/renderer/src/styles/globals.css, src/renderer/src/lib/cn.ts, src/renderer/src/lib/strings.ts, src/renderer/src/App.tsx, src/renderer/src/main.tsx.
+- Cách kiểm tra: npm run typecheck pass; npm run build pass; CSS build ra chứa --bg-base, data-theme light, ping-slow.
+- Còn dở / cần lát sau biết: chưa kiểm chứng GUI bằng npm run dev (làm qua SSH) — cần Phúc mở dev, bấm đổi theme kiểm tra 2 theme. Token preview sẽ bị thay ở S07. Font hệ thống Inter/Segoe UI, không CDN.
+- Lỗi đã biết: không.
+
 
 ### S01 — Khởi tạo dự án electron-vite + git — 2026-12-18
 - Đã làm: git init + commit tài liệu; scaffold electron-vite react-ts ngay trong thư mục dự án (không ghi đè .md/prompts/); package.json name browser-profile-manager, productName Browser Manager, version 1.0.0, postinstall electron-builder install-app-deps; cài đúng deps/devDeps S01; BrowserWindow frame:false 1280x800 min 960x600 nền #0B0D12, show khi ready-to-show, contextIsolation true/nodeIntegration false/sandbox false; App.tsx chỉ hiện "Browser Manager"; TypeScript strict; .gitkeep ở src/shared, src/main/services, src/main/db, src/main/utils.
