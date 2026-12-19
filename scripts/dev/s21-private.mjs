@@ -26,7 +26,13 @@ const BROWSERS = [
     id: 'edge',
     name: 'Microsoft Edge',
     candidates: [
-      join(process.env['ProgramFiles(x86)'] ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      join(
+        process.env['ProgramFiles(x86)'] ?? '',
+        'Microsoft',
+        'Edge',
+        'Application',
+        'msedge.exe'
+      ),
       join(process.env.ProgramFiles ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
       join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe')
     ]
@@ -36,7 +42,13 @@ const BROWSERS = [
     name: 'Cốc Cốc',
     candidates: [
       join(process.env.ProgramFiles ?? '', 'CocCoc', 'Browser', 'Application', 'browser.exe'),
-      join(process.env['ProgramFiles(x86)'] ?? '', 'CocCoc', 'Browser', 'Application', 'browser.exe'),
+      join(
+        process.env['ProgramFiles(x86)'] ?? '',
+        'CocCoc',
+        'Browser',
+        'Application',
+        'browser.exe'
+      ),
       join(process.env.LOCALAPPDATA ?? '', 'CocCoc', 'Browser', 'Application', 'browser.exe')
     ]
   }

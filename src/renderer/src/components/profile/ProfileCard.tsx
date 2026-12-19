@@ -100,7 +100,12 @@ export const ProfileCard = memo(function ProfileCard({
             <h3 title={profile.name} className="truncate text-lg font-semibold">
               {profile.name}
             </h3>
-            <p className="truncate text-sm text-[var(--text-muted)]">{browserName}</p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="truncate text-sm text-[var(--text-muted)]">{browserName}</p>
+              <Badge variant="accent" className="shrink-0">
+                {STRINGS.native.badgeApp}
+              </Badge>
+            </div>
           </div>
           <StatusDot running={running} />
         </div>

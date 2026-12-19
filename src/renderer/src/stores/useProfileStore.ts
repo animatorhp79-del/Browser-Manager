@@ -237,17 +237,22 @@ export function useFilteredProfiles(): Profile[] {
   const statuses = useProfileStore((state) => state.statuses)
   const activeBrowser = useUIStore((state) => state.activeBrowser)
   const statusFilter = useUIStore((state) => state.statusFilter)
+  const sourceFilter = useUIStore((state) => state.sourceFilter)
   const search = useUIStore((state) => state.search)
 
   return useMemo(
     () =>
-      profiles.filter((profile) => {
-        if (activeBrowser !== null && profile.browserId !== activeBrowser) return false
-        const running = statuses[profile.id]?.running === true
-        if (statusFilter === 'running' && !running) return false
-        if (statusFilter === 'closed' && running) return false
-        return matchesSearch(search, profile.name, profile.notes)
-      }),
-    [profiles, statuses, activeBrowser, statusFilter, search]
+      // Lọc "Đang mở"/"Đã đóng" chỉ hiện profile App (app không biết trạng
+      // thái profile gốc); nguồn "Trình duyệt gốc" ẩn hết profile App (S21).
+      sourceFilter === 'native'
+        ? []
+        : profiles.filter((profile) => {
+            if (activeBrowser !== null && profile.browserId !== activeBrowser) return false
+            const running = statuses[profile.id]?.running === true
+            if (statusFilter === 'running' && !running) return false
+            if (statusFilter === 'closed' && running) return false
+            return matchesSearch(search, profile.name, profile.notes)
+          }),
+    [profiles, statuses, activeBrowser, statusFilter, sourceFilter, search]
   )
 }

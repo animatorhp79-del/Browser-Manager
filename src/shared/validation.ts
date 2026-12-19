@@ -6,6 +6,8 @@ import {
   type BrowserId,
   type CreateProfileInput,
   type LaunchOptions,
+  type NativeLaunchOptions,
+  type NativeNotesInput,
   type ProxyInput,
   type RendererErrorReport,
   type UpdateProfileInput
@@ -143,6 +145,46 @@ export function validateLaunchOptions(input: unknown): LaunchOptions {
     profileId: input.profileId,
     incognito: input.incognito as boolean,
     blockLocation: input.blockLocation as boolean
+  }
+}
+
+/** Tên thư mục profile gốc: một đoạn tên đơn, không phải đường dẫn. */
+function checkDirName(value: unknown): void {
+  if (
+    typeof value !== 'string' ||
+    value.length === 0 ||
+    value.length > 255 ||
+    value === '.' ||
+    value === '..' ||
+    /[/\\:]/.test(value)
+  ) {
+    fail('dirName')
+  }
+}
+
+/** Mở profile gốc (S21): browserId hợp lệ, dirName là tên thư mục đơn. */
+export function validateNativeLaunchOptions(input: unknown): NativeLaunchOptions {
+  if (!isRecord(input)) fail('input')
+  checkOneOf(input.browserId, BROWSER_IDS, 'browserId')
+  checkDirName(input.dirName)
+  checkBoolean(input.incognito, 'incognito')
+  return {
+    browserId: input.browserId as BrowserId,
+    dirName: input.dirName as string,
+    incognito: input.incognito as boolean
+  }
+}
+
+/** Sửa ghi chú profile gốc (S21): ghi chú ≤ 500 ký tự như profile App. */
+export function validateNativeNotesInput(input: unknown): NativeNotesInput {
+  if (!isRecord(input)) fail('input')
+  checkOneOf(input.browserId, BROWSER_IDS, 'browserId')
+  checkDirName(input.dirName)
+  checkNotes(input.notes)
+  return {
+    browserId: input.browserId as BrowserId,
+    dirName: input.dirName as string,
+    notes: input.notes as string
   }
 }
 

@@ -5,6 +5,8 @@ import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
 import { TitleBar } from './components/layout/TitleBar'
 import { LaunchModal } from './components/profile/LaunchModal'
+import { NativeLaunchModal } from './components/profile/NativeLaunchModal'
+import { NativeProfileModal } from './components/profile/NativeProfileModal'
 import { ProfileGrid } from './components/profile/ProfileGrid'
 import { ProfileModal } from './components/profile/ProfileModal'
 import { ProxyManagerModal } from './components/proxy/ProxyManagerModal'
@@ -14,6 +16,7 @@ import { hasOpenModal } from './components/ui/modal-stack'
 import { ToastStack } from './components/ui/ToastStack'
 import { errorMessage } from './lib/errors'
 import { useBrowserStore } from './stores/useBrowserStore'
+import { useNativeProfileStore } from './stores/useNativeProfileStore'
 import { useProfileStore } from './stores/useProfileStore'
 import { useProxyStore } from './stores/useProxyStore'
 import { pushToast } from './stores/useToastStore'
@@ -41,16 +44,18 @@ async function showStartupWarnings(): Promise<void> {
 function App(): React.JSX.Element {
   const loadBrowsers = useBrowserStore((state) => state.load)
   const loadProfiles = useProfileStore((state) => state.load)
+  const loadNativeProfiles = useNativeProfileStore((state) => state.load)
   const loadProxies = useProxyStore((state) => state.load)
   const syncTheme = useUIStore((state) => state.syncTheme)
 
   useEffect(() => {
     void loadBrowsers()
     void loadProfiles()
+    void loadNativeProfiles()
     void loadProxies()
     void syncTheme()
     void showStartupWarnings()
-  }, [loadBrowsers, loadProfiles, loadProxies, syncTheme])
+  }, [loadBrowsers, loadProfiles, loadNativeProfiles, loadProxies, syncTheme])
 
   // Phím tắt toàn cục (S18): Ctrl+N tạo profile, Ctrl+F focus ô tìm kiếm,
   // Ctrl+P mở quản lý proxy. Hỏi modal-stack (cái đang hiện thật) chứ không
@@ -99,6 +104,8 @@ function App(): React.JSX.Element {
         <StatusBar />
         <ProfileModal />
         <LaunchModal />
+        <NativeLaunchModal />
+        <NativeProfileModal />
         <ProxyManagerModal />
         <SettingsModal />
         <ToastStack />

@@ -77,7 +77,7 @@ function browserEnv(): NodeJS.ProcessEnv {
 }
 
 /** Spawn và chờ sự kiện 'spawn'/'error' để biết chắc process đã lên hay lỗi ngay. */
-function spawnBrowser(exePath: string, args: string[]): Promise<ChildProcess> {
+export function spawnBrowser(exePath: string, args: string[]): Promise<ChildProcess> {
   return new Promise((resolve, reject) => {
     const child = spawn(exePath, args, {
       detached: true,

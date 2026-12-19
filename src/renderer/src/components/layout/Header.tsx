@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { STRINGS } from '../../lib/strings'
 import { useBrowserStore } from '../../stores/useBrowserStore'
+import { useFilteredNativeProfiles } from '../../stores/useNativeProfileStore'
 import { useFilteredProfiles } from '../../stores/useProfileStore'
-import { useUIStore, type StatusFilter } from '../../stores/useUIStore'
+import { useUIStore, type SourceFilter, type StatusFilter } from '../../stores/useUIStore'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { SegmentedControl } from '../ui/SegmentedControl'
@@ -16,8 +17,10 @@ export function Header(): React.JSX.Element {
   const setSearch = useUIStore((state) => state.setSearch)
   const statusFilter = useUIStore((state) => state.statusFilter)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
+  const sourceFilter = useUIStore((state) => state.sourceFilter)
+  const setSourceFilter = useUIStore((state) => state.setSourceFilter)
   const openModal = useUIStore((state) => state.openModal)
-  const filteredCount = useFilteredProfiles().length
+  const filteredCount = useFilteredProfiles().length + useFilteredNativeProfiles().length
 
   // Giá trị gõ giữ ở state cục bộ, chỉ debounce khi đẩy vào store:
   // gõ tiếng Việt bằng Unikey/EVKey không bị khựng hay mất dấu.
@@ -77,10 +80,22 @@ export function Header(): React.JSX.Element {
             className="bg-[var(--bg-elevated)] py-2"
           />
         </div>
+        <SegmentedControl<SourceFilter>
+          aria-label={STRINGS.header.sourceLabel}
+          value={sourceFilter}
+          onChange={setSourceFilter}
+          options={[
+            { value: 'all', label: STRINGS.header.sourceAll },
+            { value: 'app', label: STRINGS.header.sourceApp },
+            { value: 'native', label: STRINGS.header.sourceNative }
+          ]}
+        />
         <SegmentedControl<StatusFilter>
           aria-label={STRINGS.header.filterLabel}
           value={statusFilter}
           onChange={setStatusFilter}
+          disabled={sourceFilter === 'native'}
+          title={sourceFilter === 'native' ? STRINGS.header.statusFilterNativeHint : undefined}
           options={[
             { value: 'all', label: STRINGS.header.filterAll },
             { value: 'running', label: STRINGS.header.filterRunning },

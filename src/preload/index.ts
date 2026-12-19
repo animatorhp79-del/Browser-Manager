@@ -45,7 +45,10 @@ const api: Api = {
     delete: (id) => invoke(IPC.profiles.delete, id),
     launch: (opts) => invoke(IPC.profiles.launch, opts),
     close: (id) => invoke(IPC.profiles.close, id),
-    statuses: () => invoke(IPC.profiles.statuses)
+    statuses: () => invoke(IPC.profiles.statuses),
+    listNative: () => invoke(IPC.profiles.listNative),
+    launchNative: (opts) => invoke(IPC.profiles.launchNative, opts),
+    updateNativeNotes: (input) => invoke(IPC.profiles.updateNativeNotes, input)
   },
   proxies: {
     list: () => invoke(IPC.proxies.list),

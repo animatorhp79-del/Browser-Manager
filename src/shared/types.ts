@@ -119,6 +119,34 @@ export interface ProxyTestResult {
   detail?: string
 }
 
+/** Profile gốc trong thư mục mặc định của trình duyệt (S21, REVIEW D16). */
+export interface NativeProfile {
+  browserId: BrowserId
+  /** Tên thư mục trong User Data (Default, Profile 1…), không phải đường dẫn. */
+  dirName: string
+  name: string
+  notes: string
+  lastLaunchedAt: string | null
+}
+
+/** Danh sách profile gốc; unreadable = trình duyệt có Local State nhưng đọc/parse lỗi. */
+export interface NativeProfileList {
+  profiles: NativeProfile[]
+  unreadable: BrowserId[]
+}
+
+export interface NativeLaunchOptions {
+  browserId: BrowserId
+  dirName: string
+  incognito: boolean
+}
+
+export interface NativeNotesInput {
+  browserId: BrowserId
+  dirName: string
+  notes: string
+}
+
 export interface ProfileStatus {
   profileId: string
   running: boolean

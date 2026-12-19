@@ -56,8 +56,24 @@ const migration1: Migration = (db) => {
   `)
 }
 
+// S21 (REVIEW D16): ghi chú + lần mở cuối của profile gốc. Tên và danh sách
+// luôn đọc từ Local State của trình duyệt, không lưu vào DB; profile gốc
+// KHÔNG nằm trong bảng profiles. Dòng ở đây không bị xoá khi profile tạm
+// không thấy trong Local State (trình duyệt có thể đang ghi / chưa cài lại).
+const migration2: Migration = (db) => {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS native_profiles (
+      browser_id TEXT NOT NULL,
+      dir_name TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      last_launched_at TEXT,
+      PRIMARY KEY (browser_id, dir_name)
+    );
+  `)
+}
+
 // REVIEW D2: không FTS5/trigger. Mỗi migration tăng user_version lên index+1.
-export const migrations: Migration[] = [migration1]
+export const migrations: Migration[] = [migration1, migration2]
 
 export function migrate(db: Database.Database): number {
   let version = db.pragma('user_version', { simple: true }) as number

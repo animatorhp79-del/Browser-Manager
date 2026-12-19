@@ -27,6 +27,12 @@ export const STRINGS = {
   },
   header: {
     allProfiles: 'Tất cả profile',
+    sourceLabel: 'Lọc theo nguồn profile',
+    sourceAll: 'Mọi nguồn',
+    sourceApp: 'App',
+    sourceNative: 'Trình duyệt gốc',
+    statusFilterNativeHint:
+      'App không biết profile gốc đang mở hay không nên không lọc theo trạng thái được',
     foundCount: (count: number): string => `${count} profile được tìm thấy`,
     createProfile: 'Tạo profile',
     searchPlaceholder: 'Tìm theo tên, ghi chú...',
@@ -234,6 +240,44 @@ export const STRINGS = {
         .join(' • '),
     shiftClickHint: 'Bấm Mở để chọn tuỳ chọn • Shift + bấm để mở ngay với tuỳ chọn mặc định'
   },
+  native: {
+    badgeApp: 'App',
+    badgeNative: 'Trình duyệt gốc',
+    proxyLocked: 'Proxy: dùng tiện ích trong trình duyệt',
+    detail: 'Chi tiết',
+    shiftClickHint: 'Bấm Mở để chọn tuỳ chọn • Shift + bấm để mở ngay cửa sổ thường',
+    unreadableToast: (names: string): string =>
+      `Không đọc được danh sách profile gốc của ${names}. Hãy thử lại sau.`,
+    openedToast: (name: string): string => `Profile "${name}" đã mở`,
+    openedDetail: (browserName: string, incognito: boolean): string =>
+      incognito ? `${browserName} • Ẩn danh` : browserName,
+    launchTitle: (name: string): string => `Mở profile "${name}"`,
+    detailTitle: (name: string): string => `Chi tiết profile "${name}"`,
+    nameLabel: 'Tên profile',
+    renameHint: 'Đổi tên trong trình duyệt',
+    browserLabel: 'Trình duyệt',
+    notesLabel: 'Ghi chú',
+    notesPlaceholder: 'Thông tin thêm về profile này...',
+    noNotes: 'Chưa có ghi chú',
+    proxyLabel: 'Proxy',
+    proxyLockedValue: 'Dùng tiện ích trong trình duyệt',
+    blockLocationLabel: 'Chặn vị trí',
+    blockLocationLockedValue: 'Bật trong cài đặt quyền trang web của trình duyệt',
+    lockedTitle: 'Giới hạn của profile gốc',
+    lockedPoints: [
+      'Mọi profile gốc của một trình duyệt chạy chung một tiến trình nên app không gán proxy riêng được.',
+      'Cần proxy: cài tiện ích quản lý proxy từ cửa hàng tiện ích ngay trong profile đó, hoặc tạo profile App để dùng proxy của app.',
+      'Lưu ý: tiện ích có thể không chặn lộ IP thật qua WebRTC, và thường không chạy trong cửa sổ ẩn danh nếu chưa được cho phép.',
+      'Chặn vị trí: bật trong cài đặt quyền trang web của trình duyệt.'
+    ],
+    saveNotes: 'Lưu ghi chú',
+    notesSavedToast: (name: string): string => `Đã lưu ghi chú cho profile "${name}"`,
+    notesTooLong: 'Ghi chú tối đa 500 ký tự.',
+    cancel: 'Huỷ',
+    openNow: 'Mở ngay',
+    incognitoTitle: 'Mở ở chế độ ẩn danh',
+    incognitoDesc: 'Không lưu lịch sử và cookie sau khi đóng'
+  },
   toast: {
     close: 'Đóng thông báo'
   },
@@ -265,6 +309,8 @@ export const STRINGS = {
       DB_CORRUPTED: 'Cơ sở dữ liệu bị lỗi. Ứng dụng sẽ tạo lại dữ liệu mới.',
       SPAWN_FAILED: 'Không thể khởi chạy trình duyệt: {err}',
       PROFILE_NOT_FOUND: 'Không tìm thấy profile.',
+      NATIVE_PROFILE_NOT_FOUND:
+        'Không tìm thấy profile này trong trình duyệt. Có thể nó đã bị xoá.',
       PROFILE_CLOSE_FAILED: 'Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó.',
       PROXY_NOT_FOUND: 'Không tìm thấy proxy.',
       VALIDATION_ERROR: 'Dữ liệu không hợp lệ: {field}',
@@ -294,6 +340,7 @@ export const STRINGS = {
       clearPassword: 'Xoá mật khẩu',
       proxyId: 'Proxy',
       profileId: 'Profile',
+      dirName: 'Thư mục profile',
       userDataDir: 'Thư mục dữ liệu',
       id: 'Mã',
       search: 'Tìm kiếm'

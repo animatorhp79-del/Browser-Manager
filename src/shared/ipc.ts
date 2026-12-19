@@ -5,6 +5,9 @@ import type {
   CreateProfileInput,
   DataSize,
   LaunchOptions,
+  NativeLaunchOptions,
+  NativeNotesInput,
+  NativeProfileList,
   Profile,
   ProfileFilter,
   ProfileStatus,
@@ -30,7 +33,10 @@ export const IPC = {
     delete: 'profiles:delete',
     launch: 'profiles:launch',
     close: 'profiles:close',
-    statuses: 'profiles:statuses'
+    statuses: 'profiles:statuses',
+    listNative: 'profiles:list-native',
+    launchNative: 'profiles:launch-native',
+    updateNativeNotes: 'profiles:update-native-notes'
   },
   proxies: {
     list: 'proxies:list',
@@ -105,6 +111,10 @@ export interface Api {
     launch(opts: LaunchOptions): Promise<{ pid: number }>
     close(id: string): Promise<void>
     statuses(): Promise<Record<string, ProfileStatus>>
+    /** Profile gốc của trình duyệt (S21): chỉ đọc Local State, không qua bảng profiles. */
+    listNative(): Promise<NativeProfileList>
+    launchNative(opts: NativeLaunchOptions): Promise<{ pid: number }>
+    updateNativeNotes(input: NativeNotesInput): Promise<void>
   }
   proxies: {
     list(): Promise<Proxy[]>

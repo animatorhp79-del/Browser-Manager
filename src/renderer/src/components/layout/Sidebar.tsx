@@ -4,6 +4,7 @@ import { BROWSER_IDS } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
+import { useNativeProfileStore } from '../../stores/useNativeProfileStore'
 import { useProfileStore } from '../../stores/useProfileStore'
 import { useProxyStore } from '../../stores/useProxyStore'
 import { useUIStore } from '../../stores/useUIStore'
@@ -86,6 +87,7 @@ export function Sidebar(): React.JSX.Element {
   const openModal = useUIStore((state) => state.openModal)
   const theme = useUIStore((state) => state.theme)
   const profiles = useProfileStore((state) => state.profiles)
+  const nativeProfiles = useNativeProfileStore((state) => state.profiles)
   const profilesLoading = useProfileStore((state) => state.loading)
   const proxyCount = useProxyStore((state) => state.proxies.length)
   const proxiesLoading = useProxyStore((state) => state.loading)
@@ -94,7 +96,8 @@ export function Sidebar(): React.JSX.Element {
 
   // Skeleton số đếm chỉ ở lần tải đầu (chưa có dữ liệu nào): nạp lại khi đã
   // có danh sách thì giữ số cũ, không nháy skeleton (S18).
-  const profileCountLoading = profilesLoading && profiles.length === 0
+  const profileCountLoading =
+    profilesLoading && profiles.length === 0 && nativeProfiles.length === 0
   const proxyCountLoading = proxiesLoading && proxyCount === 0
   const browserRowsLoading = browsersLoading && browsers.length === 0
 
@@ -113,7 +116,7 @@ export function Sidebar(): React.JSX.Element {
             onClick={() => setActiveBrowser(null)}
             icon={<Layers className="h-4 w-4" />}
             label={STRINGS.sidebar.all}
-            count={profiles.length}
+            count={profiles.length + nativeProfiles.length}
             countLoading={profileCountLoading}
           />
           {browserRowsLoading
@@ -131,7 +134,10 @@ export function Sidebar(): React.JSX.Element {
                   onClick={() => setActiveBrowser(browser.id)}
                   icon={<BrowserIcon id={browser.id} size={18} />}
                   label={browser.displayName}
-                  count={profiles.filter((profile) => profile.browserId === browser.id).length}
+                  count={
+                    profiles.filter((profile) => profile.browserId === browser.id).length +
+                    nativeProfiles.filter((profile) => profile.browserId === browser.id).length
+                  }
                   countLoading={profileCountLoading}
                   warning={isBrowserMissing(browser)}
                 />

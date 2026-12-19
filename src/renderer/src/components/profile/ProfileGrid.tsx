@@ -5,6 +5,10 @@ import type { Profile } from '@shared/types'
 import { STRINGS } from '../../lib/strings'
 import { useBrowserStore } from '../../stores/useBrowserStore'
 import { confirm } from '../../stores/useConfirmStore'
+import {
+  useFilteredNativeProfiles,
+  useNativeProfileStore
+} from '../../stores/useNativeProfileStore'
 import { useFilteredProfiles, useProfileStore } from '../../stores/useProfileStore'
 import { useProxyStore } from '../../stores/useProxyStore'
 import { pushToast } from '../../stores/useToastStore'
@@ -12,6 +16,7 @@ import { useUIStore } from '../../stores/useUIStore'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Skeleton } from '../ui/Skeleton'
+import { NativeProfileCard } from './NativeProfileCard'
 import { ProfileCard } from './ProfileCard'
 
 const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4'
@@ -44,6 +49,8 @@ export function ProfileGrid(): React.JSX.Element {
   const deletingIds = useProfileStore((state) => state.deletingIds)
   const remove = useProfileStore((state) => state.remove)
   const filtered = useFilteredProfiles()
+  const nativeProfiles = useNativeProfileStore((state) => state.profiles)
+  const filteredNative = useFilteredNativeProfiles()
   const browsers = useBrowserStore((state) => state.browsers)
   const proxies = useProxyStore((state) => state.proxies)
   const openModal = useUIStore((state) => state.openModal)
@@ -83,7 +90,7 @@ export function ProfileGrid(): React.JSX.Element {
     [remove]
   )
 
-  if (loading && profiles.length === 0) {
+  if (loading && profiles.length === 0 && nativeProfiles.length === 0) {
     return (
       <div className={GRID_CLASS} aria-busy="true">
         {Array.from({ length: 6 }, (_, index) => (
@@ -93,7 +100,8 @@ export function ProfileGrid(): React.JSX.Element {
     )
   }
 
-  if (profiles.length === 0) {
+  // Chưa có profile App nhưng có profile gốc → hiện lưới, không hiện rỗng (S21).
+  if (profiles.length === 0 && nativeProfiles.length === 0) {
     return (
       <EmptyState
         icon={<Layers />}
@@ -112,7 +120,7 @@ export function ProfileGrid(): React.JSX.Element {
     )
   }
 
-  if (filtered.length === 0) {
+  if (filtered.length === 0 && filteredNative.length === 0) {
     return (
       <EmptyState
         icon={<SearchX />}
@@ -138,9 +146,17 @@ export function ProfileGrid(): React.JSX.Element {
             browser={browserById.get(profile.browserId)}
             running={statuses[profile.id]?.running === true}
             deleting={deletingIds.has(profile.id)}
-            animateLayout={profiles.length <= 30}
+            animateLayout={profiles.length + nativeProfiles.length <= 30}
             // Truyền thẳng (không bọc hàm inline), không thì memo của card mất tác dụng.
             onDelete={handleDelete}
+          />
+        ))}
+        {filteredNative.map((profile) => (
+          <NativeProfileCard
+            key={`native:${profile.browserId}:${profile.dirName}`}
+            profile={profile}
+            browser={browserById.get(profile.browserId)}
+            animateLayout={profiles.length + nativeProfiles.length <= 30}
           />
         ))}
       </AnimatePresence>

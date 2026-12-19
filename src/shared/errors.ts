@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'SPAWN_FAILED'
   // REVIEW bổ sung
   | 'PROFILE_NOT_FOUND'
+  | 'NATIVE_PROFILE_NOT_FOUND'
   | 'PROFILE_CLOSE_FAILED'
   | 'PROXY_NOT_FOUND'
   | 'VALIDATION_ERROR'

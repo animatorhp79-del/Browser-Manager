@@ -369,15 +369,19 @@ try {
   )
   if (sawIpify) check('traffic api.ipify.org đi qua proxy local', true)
 
-  // --- Proxy có auth → chưa hỗ trợ S16 ---
+  // --- Proxy có auth → chạy qua local forwarder (S16; S14 gốc chưa hỗ trợ) ---
   const authRes = await api(
     `window.api.profiles.launch({profileId:'${authP.id}',incognito:false,blockLocation:false})`
   )
   check(
-    'proxy có username → PROXY_FORWARDER_FAILED (S16)',
-    authRes?.ok === false && authRes.code === 'PROXY_FORWARDER_FAILED',
+    'proxy có username → mở được qua forwarder (S16)',
+    authRes?.ok === true,
     JSON.stringify(authRes)
   )
+  if (authRes?.ok) launchedPids.add(authRes.value.pid)
+  // Đóng lại để cuối script mở từ modal kiểm tra light theme.
+  await api(`window.api.profiles.close('${authP.id}')`)
+  await sleep(2500)
 
   // --- Edge + Cốc Cốc (E1) ---
   const pidEdge = await launchOk('mở Edge', edgeP)
@@ -528,7 +532,7 @@ try {
   await waitFor('LaunchModal light hiện', `!!document.querySelector('[data-testid="launch-modal"]')`)
   await sleep(800) // chờ repaint xong khi đổi theme mới chụp
   await screenshot('s14-launch-light.png')
-  // Mở ngay profile proxy auth từ modal → toast lỗi, modal giữ nguyên.
+  // Mở ngay profile proxy auth từ modal → mở qua forwarder, modal đóng, toast thành công.
   await evaluate(`(() => {
     const m = document.querySelector('[data-testid="launch-modal"]')
     const b = [...m.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Mở ngay')
@@ -539,8 +543,8 @@ try {
   const modalKept = await evaluate(`!!document.querySelector('[data-testid="launch-modal"]')`)
   const toastText = await evaluate(`document.body.textContent`)
   check(
-    'lỗi mở từ modal: toast tiếng Việt + giữ modal',
-    modalKept === true && toastText.includes('Không thể khởi tạo proxy xác thực'),
+    'mở từ modal: toast tiếng Việt + modal đóng',
+    modalKept === false && toastText.includes('đã mở'),
     ''
   )
   await evaluate(`document.documentElement.removeAttribute('data-theme')`)

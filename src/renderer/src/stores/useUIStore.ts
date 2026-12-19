@@ -4,7 +4,18 @@ import { toastError } from '../lib/errors'
 
 export type StatusFilter = 'all' | 'running' | 'closed'
 
-export type ModalType = 'none' | 'profile-create' | 'profile-edit' | 'launch' | 'proxy' | 'settings'
+/** Nguồn profile (S21): profile App, profile gốc của trình duyệt, hay cả hai. */
+export type SourceFilter = 'all' | 'app' | 'native'
+
+export type ModalType =
+  | 'none'
+  | 'profile-create'
+  | 'profile-edit'
+  | 'launch'
+  | 'native-launch'
+  | 'native-detail'
+  | 'proxy'
+  | 'settings'
 
 export interface ModalState {
   type: ModalType
@@ -18,6 +29,7 @@ interface UIState {
   activeBrowser: BrowserId | null
   search: string
   statusFilter: StatusFilter
+  sourceFilter: SourceFilter
   modal: ModalState
   syncTheme: () => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
@@ -25,6 +37,7 @@ interface UIState {
   setActiveBrowser: (browser: BrowserId | null) => void
   setSearch: (search: string) => void
   setStatusFilter: (filter: StatusFilter) => void
+  setSourceFilter: (filter: SourceFilter) => void
   clearFilters: () => void
   openModal: (type: Exclude<ModalType, 'none'>, payload?: unknown) => void
   closeModal: () => void
@@ -50,6 +63,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   activeBrowser: null,
   search: '',
   statusFilter: 'all',
+  sourceFilter: 'all',
   modal: { type: 'none', openId: 0 },
 
   syncTheme: async () => {
@@ -91,8 +105,20 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
   setActiveBrowser: (activeBrowser) => set({ activeBrowser }),
   setSearch: (search) => set({ search }),
-  setStatusFilter: (statusFilter) => set({ statusFilter }),
-  clearFilters: () => set({ activeBrowser: null, search: '', statusFilter: 'all' }),
+  setStatusFilter: (statusFilter) => {
+    // Nguồn "Trình duyệt gốc": app không biết profile gốc đang mở hay không
+    // nên bộ lọc trạng thái bị khoá ở "Tất cả" (S21).
+    if (get().sourceFilter === 'native') return
+    set({ statusFilter })
+  },
+  setSourceFilter: (sourceFilter) =>
+    set(
+      sourceFilter === 'native'
+        ? { sourceFilter, statusFilter: 'all' as StatusFilter }
+        : { sourceFilter }
+    ),
+  clearFilters: () =>
+    set({ activeBrowser: null, search: '', statusFilter: 'all', sourceFilter: 'all' }),
   openModal: (type, payload) => set({ modal: { type, payload, openId: get().modal.openId + 1 } }),
   closeModal: () => set({ modal: { type: 'none', openId: get().modal.openId } })
 }))

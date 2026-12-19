@@ -17,6 +17,11 @@ import {
 } from '../services/profile-service'
 import { closeProfile, launchProfile, setLaunchNotifier } from '../services/browser-launcher'
 import {
+  launchNativeProfile,
+  listNativeProfiles,
+  updateNativeNotes
+} from '../services/native-profile-service'
+import {
   isProxyLost,
   setClosedNotifier,
   setProxyLostNotifier,
@@ -126,6 +131,21 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
       }
       return statuses
     })
+  )
+
+  // Profile gốc (S21, REVIEW D16): chỉ đọc Local State, không qua bảng
+  // profiles / registry / monitor. Mở chỉ sau khi khớp tên trong Local State.
+  ipcMain.handle(
+    IPC.profiles.listNative,
+    wrapHandler(() => listNativeProfiles())
+  )
+  ipcMain.handle(
+    IPC.profiles.launchNative,
+    wrapHandler((opts: unknown) => launchNativeProfile(opts))
+  )
+  ipcMain.handle(
+    IPC.profiles.updateNativeNotes,
+    wrapHandler((input: unknown) => updateNativeNotes(input))
   )
 
   // Proxies — thật (S11 CRUD, S12 test/testDraft).
