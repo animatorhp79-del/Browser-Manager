@@ -58,6 +58,8 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
   const browsers = useBrowserStore((state) => state.browsers)
   const redetect = useBrowserStore((state) => state.redetect)
   const [checking, setChecking] = useState(false)
+  // Thư mục đang mở ('data' | 'log'): chặn bấm đúp mở 2 cửa sổ Explorer (S18).
+  const [openingFolder, setOpeningFolder] = useState<'data' | 'log' | null>(null)
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
   const [appInfoFailed, setAppInfoFailed] = useState(false)
   const [dataSize, setDataSize] = useState<DataSize | 'error' | null>(null)
@@ -111,8 +113,12 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
     }
   }
 
-  const openFolder = (open: () => Promise<void>): void => {
-    open().catch((err: unknown) => toastError(err))
+  const openFolder = (which: 'data' | 'log', open: () => Promise<void>): void => {
+    if (openingFolder !== null) return
+    setOpeningFolder(which)
+    open()
+      .catch((err: unknown) => toastError(err))
+      .finally(() => setOpeningFolder(null))
   }
 
   const ordered = BROWSER_IDS.map((id) => browsers.find((browser) => browser.id === id)).filter(
@@ -182,7 +188,9 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
                     <Badge>{s.notChecked}</Badge>
                   )}
                   {browser.installed && browser.version !== null && (
-                    <span className="text-sm text-[var(--text-muted)]">v{browser.version}</span>
+                    <span className="select-text text-sm text-[var(--text-muted)]">
+                      v{browser.version}
+                    </span>
                   )}
                 </div>
                 <p
@@ -211,8 +219,10 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
             <Button
               variant="ghost"
               size="sm"
+              loading={openingFolder === 'data'}
+              disabled={openingFolder !== null && openingFolder !== 'data'}
               leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
-              onClick={() => openFolder(() => window.api.app.openDataFolder())}
+              onClick={() => openFolder('data', () => window.api.app.openDataFolder())}
             >
               {s.openFolder}
             </Button>
@@ -241,13 +251,15 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
             <span className="font-medium text-[var(--text-primary)]">
               {appInfo?.name ?? STRINGS.app.name}
             </span>
-            {appInfo !== null && <span className="font-mono"> v{appInfo.version}</span>}
+            {appInfo !== null && <span className="select-text font-mono"> v{appInfo.version}</span>}
           </p>
           <Button
             variant="ghost"
             size="sm"
+            loading={openingFolder === 'log'}
+            disabled={openingFolder !== null && openingFolder !== 'log'}
             leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
-            onClick={() => openFolder(() => window.api.app.openLogFolder())}
+            onClick={() => openFolder('log', () => window.api.app.openLogFolder())}
           >
             {s.openLogFolder}
           </Button>

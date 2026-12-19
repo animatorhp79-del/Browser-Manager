@@ -62,11 +62,13 @@ function ToastItem({ toast }: { toast: Toast }): React.JSX.Element {
         {style.icon}
       </div>
       <div className="min-w-0 flex-1 pt-0.5">
-        <div className="break-words text-base font-medium text-[var(--text-primary)]">
+        <div className="select-text break-words text-base font-medium text-[var(--text-primary)]">
           {toast.title}
         </div>
         {toast.message !== undefined && (
-          <div className="mt-0.5 break-words text-sm text-[var(--text-muted)]">{toast.message}</div>
+          <div className="mt-0.5 select-text break-words text-sm text-[var(--text-muted)]">
+            {toast.message}
+          </div>
         )}
       </div>
       <IconButton

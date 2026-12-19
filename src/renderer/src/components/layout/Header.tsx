@@ -56,6 +56,7 @@ export function Header(): React.JSX.Element {
         </div>
         <Button
           leftIcon={<Plus className="h-4 w-4" />}
+          title={STRINGS.shortcuts.createProfile}
           onClick={() => openModal('profile-create')}
           className="px-4 py-2.5"
         >
@@ -66,6 +67,8 @@ export function Header(): React.JSX.Element {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <div className="min-w-[220px] max-w-md flex-1">
           <Input
+            data-testid="profile-search"
+            title={STRINGS.shortcuts.search}
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             placeholder={STRINGS.header.searchPlaceholder}

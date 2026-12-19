@@ -37,13 +37,21 @@ textarea {
 }
 
 @keyframes ping-slow {
-  75%, 100% { transform: scale(2.2); opacity: 0; }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
 }
 
 /* Thanh đếm ngược của toast tự tắt (SPEC 4.9): chạy linear, hover thì pause. */
 @keyframes toast-progress {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 :focus-visible {
@@ -51,4 +59,20 @@ textarea {
   box-shadow:
     0 0 0 2px var(--bg-base),
     0 0 0 4px var(--accent-solid);
+}
+
+/* Giảm chuyển động theo hệ điều hành (S18, UI_SPEC 7): tắt mọi keyframe CSS
+   (ping-slow của StatusDot, toast-progress, animate-pulse của Skeleton,
+   animate-spin của Spinner) và transition hover/focus. !important là ngoại lệ
+   có chủ đích so với UI_SPEC 9: phải thắng cả animation inline (StatusDot,
+   ToastStack) lẫn class Tailwind. Animation framer-motion do
+   MotionConfig reducedMotion="user" ở App.tsx lo. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

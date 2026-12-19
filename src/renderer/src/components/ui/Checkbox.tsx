@@ -9,7 +9,7 @@ export function CheckboxVisual({ checked }: { checked: boolean }): React.JSX.Ele
     <span
       aria-hidden="true"
       className={cn(
-        'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors duration-150',
+        'flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors duration-150',
         checked
           ? 'border-[var(--accent-solid)] bg-[var(--accent-solid)]'
           : 'border-[var(--border-strong)] bg-transparent'

@@ -11,6 +11,7 @@ import type {
   Proxy,
   ProxyInput,
   ProxyTestResult,
+  RendererErrorReport,
   Theme,
   UpdateProfileInput
 } from './types'
@@ -47,7 +48,8 @@ export const IPC = {
     getStartupWarnings: 'app:get-startup-warnings',
     getDataSize: 'app:getDataSize',
     getAppInfo: 'app:getAppInfo',
-    openLogFolder: 'app:openLogFolder'
+    openLogFolder: 'app:openLogFolder',
+    logRendererError: 'app:logRendererError'
   },
   window: {
     minimize: 'window:minimize',
@@ -125,6 +127,8 @@ export interface Api {
     getDataSize(): Promise<DataSize>
     getAppInfo(): Promise<AppInfo>
     openLogFolder(): Promise<void>
+    /** Ghi lỗi render (ErrorBoundary S18) vào log file ở main. */
+    logRendererError(report: RendererErrorReport): Promise<void>
   }
   window: {
     minimize(): Promise<void>

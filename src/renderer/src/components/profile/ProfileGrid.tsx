@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Layers, Plus, SearchX } from 'lucide-react'
 import type { Profile } from '@shared/types'
@@ -55,19 +55,33 @@ export function ProfileGrid(): React.JSX.Element {
     [browsers]
   )
 
-  const handleDelete = async (profile: Profile): Promise<void> => {
-    const ok = await confirm({
-      title: STRINGS.profile.deleteTitle(profile.name),
-      message: STRINGS.profile.deleteMessage,
-      confirmText: STRINGS.profile.deleteConfirm,
-      danger: true
-    })
-    if (!ok) return
-    // remove() tự toast lỗi và giữ card khi xoá thất bại.
-    if (await remove(profile.id)) {
-      pushToast({ type: 'warning', title: STRINGS.profile.deletedToast(profile.name) })
-    }
-  }
+  // Chặn bấm xoá 2 lần liên tiếp xếp 2 hộp xác nhận cho cùng một profile (S18).
+  // useCallback để onDelete ổn định, ProfileCard memo mới có tác dụng.
+  const confirmingDeleteRef = useRef<ReadonlySet<string>>(new Set())
+  const handleDelete = useCallback(
+    async (profile: Profile): Promise<void> => {
+      if (confirmingDeleteRef.current.has(profile.id)) return
+      confirmingDeleteRef.current = new Set(confirmingDeleteRef.current).add(profile.id)
+      try {
+        const ok = await confirm({
+          title: STRINGS.profile.deleteTitle(profile.name),
+          message: STRINGS.profile.deleteMessage,
+          confirmText: STRINGS.profile.deleteConfirm,
+          danger: true
+        })
+        if (!ok) return
+        // remove() tự toast lỗi và giữ card khi xoá thất bại.
+        if (await remove(profile.id)) {
+          pushToast({ type: 'warning', title: STRINGS.profile.deletedToast(profile.name) })
+        }
+      } finally {
+        const next = new Set(confirmingDeleteRef.current)
+        next.delete(profile.id)
+        confirmingDeleteRef.current = next
+      }
+    },
+    [remove]
+  )
 
   if (loading && profiles.length === 0) {
     return (
@@ -88,6 +102,7 @@ export function ProfileGrid(): React.JSX.Element {
         action={
           <Button
             leftIcon={<Plus className="h-4 w-4" />}
+            title={STRINGS.shortcuts.createProfile}
             onClick={() => openModal('profile-create')}
           >
             {STRINGS.profile.createFirst}
@@ -123,6 +138,7 @@ export function ProfileGrid(): React.JSX.Element {
             browser={browserById.get(profile.browserId)}
             running={statuses[profile.id]?.running === true}
             deleting={deletingIds.has(profile.id)}
+            animateLayout={profiles.length <= 30}
             onDelete={(target) => void handleDelete(target)}
           />
         ))}

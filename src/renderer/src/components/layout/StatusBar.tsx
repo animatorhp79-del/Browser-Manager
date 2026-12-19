@@ -74,7 +74,7 @@ export function StatusBar(): React.JSX.Element {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {version !== '' && <span className="font-mono">v{version}</span>}
+        {version !== '' && <span className="select-text font-mono">v{version}</span>}
         {isDev && (
           <button
             type="button"

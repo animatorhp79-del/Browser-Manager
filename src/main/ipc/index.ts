@@ -3,6 +3,7 @@ import { mkdir } from 'fs/promises'
 import { dirname } from 'path'
 import { AppError } from '@shared/errors'
 import { EVENTS, IPC, type EventChannel, type EventPayloads } from '@shared/ipc'
+import { validateRendererErrorReport } from '@shared/validation'
 import type { BrowserInfo } from '@shared/types'
 import { getStartupWarnings } from '../db/index'
 import * as browsersRepo from '../db/repos/browsers.repo'
@@ -26,6 +27,7 @@ import * as runtimeRegistry from '../services/runtime-registry'
 import { testProxy, testProxyDraft } from '../services/proxy-tester'
 import { getProfilesDataSize } from '../services/data-size'
 import { getSettings, updateSettings } from '../services/settings-service'
+import * as log from '../utils/log'
 import { getLogPath, getUserDataDir } from '../utils/paths'
 import { wrapHandler } from './wrap'
 
@@ -187,6 +189,27 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
       dataDir: getUserDataDir(),
       isDev: !app.isPackaged
     }))
+  )
+  // Lỗi render từ ErrorBoundary (S18): validate chặt ở shared, che thông tin
+  // xác thực lỡ nằm trong message/stack (URL proxy user:pass@, password=…)
+  // trước khi ghi log — không bao giờ ghi secret (AGENTS 4b.10).
+  ipcMain.handle(
+    IPC.app.logRendererError,
+    wrapHandler((input: unknown) => {
+      const report = validateRendererErrorReport(input)
+      const redact = (text: string): string =>
+        text
+          .replace(/(\w[\w+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/g, '$1***@')
+          .replace(/\b(password|passwd|pwd|token|secret)(\s*[:=]\s*)\S+/gi, '$1$2***')
+      log.error(
+        '[renderer] Lỗi giao diện:',
+        redact(report.message),
+        report.stack !== undefined ? `\n${redact(report.stack)}` : '',
+        report.componentStack !== undefined
+          ? `\nComponent stack:${redact(report.componentStack)}`
+          : ''
+      )
+    })
   )
   ipcMain.handle(
     IPC.app.openLogFolder,

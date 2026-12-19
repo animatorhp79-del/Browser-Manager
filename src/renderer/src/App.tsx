@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { Header } from './components/layout/Header'
 import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
@@ -51,41 +52,59 @@ function App(): React.JSX.Element {
     void showStartupWarnings()
   }, [loadBrowsers, loadProfiles, loadProxies, syncTheme])
 
-  // Ctrl+N mở tạo profile, chỉ khi không có modal/confirm nào đang mở.
-  // Hỏi modal-stack (cái đang hiện thật) chứ không hỏi useUIStore.modal: loại modal
-  // chưa có giao diện (proxy/settings) sẽ kẹt trong store và làm chết phím tắt.
+  // Phím tắt toàn cục (S18): Ctrl+N tạo profile, Ctrl+F focus ô tìm kiếm,
+  // Ctrl+P mở quản lý proxy. Hỏi modal-stack (cái đang hiện thật) chứ không
+  // hỏi useUIStore.modal: loại modal chưa có giao diện sẽ kẹt trong store và
+  // làm chết phím tắt. Khi modal/confirm đang mở, cả 3 phím đều bị bỏ qua:
+  // Ctrl+F không nhảy focus ra ô tìm kiếm sau modal, Ctrl+N/Ctrl+P không
+  // chồng thêm modal ngoài ý muốn (vẫn preventDefault để Chromium không tự
+  // xử lý Ctrl+F/Ctrl+P theo mặc định).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
-      if (event.key.toLowerCase() !== 'n') return
-      if (hasOpenModal()) return
+      const key = event.key.toLowerCase()
+      if (key !== 'n' && key !== 'f' && key !== 'p') return
       event.preventDefault()
-      useUIStore.getState().openModal('profile-create')
+      if (hasOpenModal()) return
+      if (key === 'n') {
+        useUIStore.getState().openModal('profile-create')
+      } else if (key === 'p') {
+        useProxyStore.getState().openManager()
+      } else {
+        const search = document.querySelector<HTMLInputElement>('[data-testid="profile-search"]')
+        search?.focus()
+        search?.select()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-base)] font-sans text-base text-[var(--text-primary)]">
-      <TitleBar />
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main className="flex min-w-0 flex-1 flex-col">
-          <Header />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-6 pt-1">
-            <ProfileGrid />
-          </div>
-        </main>
+    // reducedMotion="user" (S18, UI_SPEC 7): hệ điều hành bật giảm chuyển
+    // động thì framer-motion tắt animation transform/layout của card/modal/
+    // toast; keyframe CSS (ping, pulse, spin) tắt ở globals.css.
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-base)] font-sans text-base text-[var(--text-primary)]">
+        <TitleBar />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar />
+          <main className="flex min-w-0 flex-1 flex-col">
+            <Header />
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-6 pt-1">
+              <ProfileGrid />
+            </div>
+          </main>
+        </div>
+        <StatusBar />
+        <ProfileModal />
+        <LaunchModal />
+        <ProxyManagerModal />
+        <SettingsModal />
+        <ToastStack />
+        <ConfirmHost />
       </div>
-      <StatusBar />
-      <ProfileModal />
-      <LaunchModal />
-      <ProxyManagerModal />
-      <SettingsModal />
-      <ToastStack />
-      <ConfirmHost />
-    </div>
+    </MotionConfig>
   )
 }
 

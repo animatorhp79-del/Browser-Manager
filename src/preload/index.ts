@@ -63,7 +63,8 @@ const api: Api = {
     getStartupWarnings: () => invoke(IPC.app.getStartupWarnings),
     getDataSize: () => invoke(IPC.app.getDataSize),
     getAppInfo: () => invoke(IPC.app.getAppInfo),
-    openLogFolder: () => invoke(IPC.app.openLogFolder)
+    openLogFolder: () => invoke(IPC.app.openLogFolder),
+    logRendererError: (report) => invoke(IPC.app.logRendererError, report)
   },
   window: {
     minimize: () => invoke(IPC.window.minimize),

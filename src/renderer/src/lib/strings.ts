@@ -241,27 +241,15 @@ export const STRINGS = {
     cancel: 'Huỷ',
     defaultConfirm: 'Xác nhận'
   },
-  // TODO(S18): xoá nhóm devTest cùng nút test tạm ở Sidebar footer.
-  devTest: {
-    section: 'Test S08 (dev)',
-    toastSuccess: 'Toast thành công',
-    toastInfo: 'Toast thông tin',
-    toastWarning: 'Toast cảnh báo',
-    toastError: 'Toast lỗi',
-    toastSuccessTitle: 'Đã lưu thành công',
-    toastInfoTitle: 'Thông tin hệ thống',
-    toastWarningTitle: 'Cảnh báo kiểm tra',
-    toastErrorTitle: 'Đã xảy ra lỗi kiểm tra',
-    toastMessage: 'Nội dung phụ của thông báo kiểm tra.',
-    confirmDanger: 'Confirm nguy hiểm',
-    confirmTitle: 'Xoá dữ liệu kiểm tra?',
-    confirmMessage: 'Thao tác này chỉ dùng để kiểm tra hộp thoại xác nhận ở S08.',
-    confirmText: 'Xoá',
-    openModal: 'Modal test',
-    modalTitle: 'Modal kiểm tra S08',
-    modalMessage: 'Mở confirm đè lên modal này để kiểm tra Esc chỉ đóng confirm.',
-    openConfirmOverModal: 'Mở confirm đè lên',
-    confirmResult: (ok: boolean): string => `Confirm trả về: ${ok ? 'true' : 'false'}`
+  shortcuts: {
+    createProfile: 'Tạo profile (Ctrl+N)',
+    search: 'Tìm profile (Ctrl+F)',
+    manageProxy: 'Quản lý proxy (Ctrl+P)'
+  },
+  errorBoundary: {
+    title: 'Đã xảy ra lỗi',
+    description: 'Ứng dụng gặp lỗi không mong muốn. Hãy tải lại để tiếp tục sử dụng.',
+    reload: 'Tải lại'
   },
   error: {
     unknown: 'Đã xảy ra lỗi không xác định',

@@ -7,6 +7,7 @@ import {
   type CreateProfileInput,
   type LaunchOptions,
   type ProxyInput,
+  type RendererErrorReport,
   type UpdateProfileInput
 } from './types'
 
@@ -142,5 +143,44 @@ export function validateLaunchOptions(input: unknown): LaunchOptions {
     profileId: input.profileId,
     incognito: input.incognito as boolean,
     blockLocation: input.blockLocation as boolean
+  }
+}
+
+const RENDERER_ERROR_MESSAGE_MAX = 2000
+const RENDERER_ERROR_STACK_MAX = 8000
+
+function checkOptionalErrorText(value: unknown, field: string, max: number): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'string' || value.length > max) fail(field)
+  return value
+}
+
+/**
+ * Báo cáo lỗi render (S18): chỉ nhận đúng 3 trường chữ, có giới hạn độ dài.
+ * Trường lạ bị từ chối để renderer không vô tình gửi kèm dữ liệu nhạy cảm
+ * (vd cả object proxy) vào log file.
+ */
+export function validateRendererErrorReport(input: unknown): RendererErrorReport {
+  if (!isRecord(input)) fail('input')
+  for (const key of Object.keys(input)) {
+    if (key !== 'message' && key !== 'stack' && key !== 'componentStack') fail(key)
+  }
+  if (
+    typeof input.message !== 'string' ||
+    input.message.length === 0 ||
+    input.message.length > RENDERER_ERROR_MESSAGE_MAX
+  ) {
+    fail('message')
+  }
+  const stack = checkOptionalErrorText(input.stack, 'stack', RENDERER_ERROR_STACK_MAX)
+  const componentStack = checkOptionalErrorText(
+    input.componentStack,
+    'componentStack',
+    RENDERER_ERROR_STACK_MAX
+  )
+  return {
+    message: input.message,
+    ...(stack !== undefined ? { stack } : {}),
+    ...(componentStack !== undefined ? { componentStack } : {})
   }
 }

@@ -147,3 +147,14 @@ export interface DataSize {
   bytes: number
   approximate: boolean
 }
+
+/**
+ * Báo cáo lỗi render từ ErrorBoundary (S18) gửi qua app:logRendererError.
+ * Chỉ message/stack/componentStack — main kiểm tra + cắt ngắn + che thông tin
+ * xác thực trước khi ghi log, renderer không gửi kèm dữ liệu nào khác.
+ */
+export interface RendererErrorReport {
+  message: string
+  stack?: string
+  componentStack?: string
+}

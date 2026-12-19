@@ -26,6 +26,8 @@ export function ProxyManagerModal(): React.JSX.Element {
   const onCreated = useProxyStore((state) => state.onCreated)
 
   const dirtyRef = useRef(false)
+  // Đang hỏi "bỏ thay đổi chưa lưu?" thì chặn bấm đúp xếp thêm hộp xác nhận (S18).
+  const confirmingLeaveRef = useRef(false)
   // Tăng khi bấm "+ Thêm proxy mới" lúc đang ở form mới: mount lại form trống.
   const [newNonce, setNewNonce] = useState(0)
 
@@ -42,14 +44,20 @@ export function ProxyManagerModal(): React.JSX.Element {
   /** true = được rời form (không sửa dở, hoặc người dùng đồng ý bỏ thay đổi). */
   const confirmLeave = async (): Promise<boolean> => {
     if (!dirtyRef.current) return true
-    const ok = await confirm({
-      title: STRINGS.proxy.discardTitle,
-      message: STRINGS.proxy.discardMessage,
-      confirmText: STRINGS.proxy.discardConfirm,
-      danger: true
-    })
-    if (ok) dirtyRef.current = false
-    return ok
+    if (confirmingLeaveRef.current) return false
+    confirmingLeaveRef.current = true
+    try {
+      const ok = await confirm({
+        title: STRINGS.proxy.discardTitle,
+        message: STRINGS.proxy.discardMessage,
+        confirmText: STRINGS.proxy.discardConfirm,
+        danger: true
+      })
+      if (ok) dirtyRef.current = false
+      return ok
+    } finally {
+      confirmingLeaveRef.current = false
+    }
   }
 
   /** Esc / bấm nền / × / Đóng: sửa dở cũng phải hỏi, kẻo mất mật khẩu vừa nhập. */

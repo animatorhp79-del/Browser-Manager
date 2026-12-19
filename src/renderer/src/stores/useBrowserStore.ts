@@ -20,7 +20,8 @@ export function isBrowserMissing(browser: BrowserInfo): boolean {
 
 export const useBrowserStore = create<BrowserState>((set) => ({
   browsers: [],
-  loading: false,
+  // true ngay từ đầu để sidebar hiện skeleton hàng trình duyệt ở lần tải đầu (S18).
+  loading: true,
 
   load: async () => {
     set({ loading: true })

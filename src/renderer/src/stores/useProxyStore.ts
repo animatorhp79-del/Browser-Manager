@@ -46,7 +46,8 @@ function isValidationError(err: unknown): boolean {
 
 export const useProxyStore = create<ProxyState>((set, get) => ({
   proxies: [],
-  loading: false,
+  // true ngay từ đầu để sidebar hiện skeleton số đếm proxy ở lần tải đầu (S18).
+  loading: true,
   selectedId: null,
   testingIds: new Set(),
   managerOpen: false,

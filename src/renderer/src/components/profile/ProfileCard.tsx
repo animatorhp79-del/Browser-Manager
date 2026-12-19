@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { memo, useRef, useState, type Ref } from 'react'
 import { motion } from 'framer-motion'
 import { AlertTriangle, FileText, Globe, Play, Settings, Square, Trash2 } from 'lucide-react'
 import type { BrowserInfo, Profile, Proxy } from '@shared/types'
@@ -22,18 +22,22 @@ export interface ProfileCardProps {
   running: boolean
   /** Đang chờ main xoá: khoá mọi nút để không sửa/mở/xoá lần 2. */
   deleting: boolean
+  /** Lưới lớn (>30): tắt layout + exit chỉ mờ dần nhanh để lọc/tìm không khựng (S18). */
+  animateLayout?: boolean
   onDelete: (profile: Profile) => void
   /** React 19: ref là prop thường — AnimatePresence popLayout cần con nhận ref. */
   ref?: Ref<HTMLDivElement>
 }
 
-/** Thẻ profile (UI_SPEC 5.9 + motion 7.1, REVIEW B4/C9). */
-export function ProfileCard({
+/** Thẻ profile (UI_SPEC 5.9 + motion 7.1, REVIEW B4/C9).
+ *  memo (S18): lọc/tìm kiếm trong lưới 100 profile không vẽ lại card không đổi. */
+export const ProfileCard = memo(function ProfileCard({
   profile,
   proxy,
   browser,
   running,
   deleting,
+  animateLayout = true,
   onDelete,
   ref
 }: ProfileCardProps): React.JSX.Element {
@@ -42,6 +46,10 @@ export function ProfileCard({
   const close = useProfileStore((state) => state.close)
   const closing = useProfileStore((state) => state.closingIds.has(profile.id))
   const proxyLost = useProfileStore((state) => state.proxyLostIds.has(profile.id))
+  // Shift+bấm Mở (mở ngay không qua modal): loading + ref chặn bấm lần 2
+  // trong lúc chờ main khởi chạy trình duyệt (S18).
+  const [shiftLaunching, setShiftLaunching] = useState(false)
+  const shiftLaunchingRef = useRef(false)
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
   const browserName = browser?.displayName ?? STRINGS.browserNames[profile.browserId]
 
@@ -56,11 +64,11 @@ export function ProfileCard({
   return (
     <motion.div
       ref={ref}
-      layout
+      layout={animateLayout}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      exit={animateLayout ? { opacity: 0, scale: 0.96 } : { opacity: 0 }}
+      transition={{ duration: animateLayout ? 0.2 : 0.12, ease: [0.16, 1, 0.3, 1] }}
       data-testid="profile-card"
       data-profile-id={profile.id}
       aria-busy={deleting || closing || undefined}
@@ -80,7 +88,7 @@ export function ProfileCard({
         {running && (
           <div
             aria-hidden="true"
-            className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r bg-[var(--success)]"
+            className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r-sm bg-[var(--success)]"
           />
         )}
 
@@ -148,6 +156,7 @@ export function ProfileCard({
           ) : (
             <Button
               leftIcon={<Play className="h-3.5 w-3.5" />}
+              loading={shiftLaunching}
               disabled={browserMissing || deleting}
               title={
                 browserMissing ? STRINGS.profile.browserNotInstalled : STRINGS.launch.shiftClickHint
@@ -155,9 +164,15 @@ export function ProfileCard({
               onClick={(event) => {
                 // Shift+click: mở ngay với tuỳ chọn mặc định, bỏ qua modal.
                 if (event.shiftKey) {
+                  if (shiftLaunchingRef.current) return
+                  shiftLaunchingRef.current = true
+                  setShiftLaunching(true)
                   void launch(profile, browserName, {
                     incognito: profile.incognitoDefault,
                     blockLocation: profile.blockLocationDefault
+                  }).finally(() => {
+                    shiftLaunchingRef.current = false
+                    setShiftLaunching(false)
                   })
                 } else {
                   openModal('launch', profile)
@@ -170,7 +185,7 @@ export function ProfileCard({
           )}
           <IconButton
             label={STRINGS.profile.edit}
-            disabled={deleting}
+            disabled={deleting || shiftLaunching}
             onClick={() => openModal('profile-edit', profile)}
             className="h-9 w-9 border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
@@ -178,7 +193,7 @@ export function ProfileCard({
           </IconButton>
           <IconButton
             label={STRINGS.profile.delete}
-            disabled={deleting}
+            disabled={deleting || shiftLaunching}
             variant="danger"
             onClick={() => onDelete(profile)}
             className="h-9 w-9 border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
@@ -189,4 +204,4 @@ export function ProfileCard({
       </div>
     </motion.div>
   )
-}
+})
