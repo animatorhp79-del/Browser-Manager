@@ -3,7 +3,7 @@ import { FolderOpen, Moon, RefreshCw, Sun } from 'lucide-react'
 import { BROWSER_IDS, type AppInfo, type DataSize, type Theme } from '@shared/types'
 import { toastError } from '../../lib/errors'
 import { STRINGS } from '../../lib/strings'
-import { useBrowserStore } from '../../stores/useBrowserStore'
+import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
 import { pushToast } from '../../stores/useToastStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
@@ -59,7 +59,8 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
   const redetect = useBrowserStore((state) => state.redetect)
   const [checking, setChecking] = useState(false)
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
-  const [dataSize, setDataSize] = useState<DataSize | null>(null)
+  const [appInfoFailed, setAppInfoFailed] = useState(false)
+  const [dataSize, setDataSize] = useState<DataSize | 'error' | null>(null)
   const browsersSectionRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -71,6 +72,7 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
       })
       .catch((err: unknown) => {
         console.error('[settings] Không lấy được thông tin ứng dụng:', err)
+        if (!cancelled) setAppInfoFailed(true)
       })
     window.api.app
       .getDataSize()
@@ -79,7 +81,7 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
       })
       .catch((err: unknown) => {
         console.error('[settings] Không tính được dung lượng dữ liệu:', err)
-        if (!cancelled) setDataSize({ bytes: 0, approximate: true })
+        if (!cancelled) setDataSize('error')
       })
     return () => {
       cancelled = true
@@ -174,15 +176,17 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
                   </span>
                   {browser.installed ? (
                     <Badge variant="success">{s.installed}</Badge>
-                  ) : (
+                  ) : isBrowserMissing(browser) ? (
                     <Badge variant="danger">{s.notInstalled}</Badge>
+                  ) : (
+                    <Badge>{s.notChecked}</Badge>
                   )}
                   {browser.installed && browser.version !== null && (
                     <span className="text-sm text-[var(--text-muted)]">v{browser.version}</span>
                   )}
                 </div>
                 <p
-                  className="mt-0.5 truncate font-mono text-sm text-[var(--text-muted)]"
+                  className="mt-0.5 truncate font-mono text-sm text-[var(--text-muted)] select-text"
                   title={browser.exePath ?? undefined}
                 >
                   {browser.exePath ?? s.noExePath}
@@ -202,7 +206,7 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
               className="min-w-0 flex-1 truncate font-mono text-sm text-[var(--text-secondary)] select-text"
               title={appInfo?.dataDir}
             >
-              {appInfo?.dataDir ?? s.loading}
+              {appInfo?.dataDir ?? (appInfoFailed ? s.loadFailed : s.loading)}
             </p>
             <Button
               variant="ghost"
@@ -218,9 +222,11 @@ function SettingsBody({ initialSection }: SettingsBodyProps): React.JSX.Element 
             <span className="font-medium text-[var(--text-primary)]">
               {dataSize === null
                 ? s.calculating
-                : `${dataSize.approximate ? '≈ ' : ''}${formatBytes(dataSize.bytes)}`}
+                : dataSize === 'error'
+                  ? s.sizeFailed
+                  : `${dataSize.approximate ? '≈ ' : ''}${formatBytes(dataSize.bytes)}`}
             </span>
-            {dataSize?.approximate && (
+            {dataSize !== null && dataSize !== 'error' && dataSize.approximate && (
               <span className="text-[var(--text-muted)]"> {s.approximateNote}</span>
             )}
           </p>

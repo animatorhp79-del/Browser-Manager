@@ -21,6 +21,8 @@ export const WINDOW_MIN_WIDTH = 960
 export const WINDOW_MIN_HEIGHT = 600
 export const WINDOW_DEFAULT_WIDTH = 1280
 export const WINDOW_DEFAULT_HEIGHT = 800
+/** Dải trên cùng cửa sổ chứa thanh tiêu đề (chỗ kéo + nút đóng). */
+const TITLE_BAR_HEIGHT = 40
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -49,10 +51,10 @@ export function parseWindowBounds(raw: unknown): WindowBounds | null {
 }
 
 /**
- * Cửa sổ còn nhìn thấy được trên ít nhất một màn hình không: phần giao với
- * workArea của một màn hình phải đủ lớn để người dùng nắm được cửa sổ
- * (≥ 160×80). Nằm ngoài mọi màn hình (vd x=99999, hoặc màn hình phụ đã tháo)
- * → false, main căn giữa màn hình chính.
+ * Thanh tiêu đề còn nắm được trên ít nhất một màn hình không (≥ 160×20 nằm trong
+ * workArea). Xét thanh tiêu đề chứ không xét cả cửa sổ: cửa sổ không viền chỉ kéo
+ * được ở đó, nên lòi mỗi phần thân (vd màn hình phụ phía trên đã tháo) vẫn là kẹt.
+ * Không nắm được → false, main căn giữa màn hình chính.
  */
 export function isVisibleOnAnyDisplay(
   bounds: WindowBounds,
@@ -62,8 +64,8 @@ export function isVisibleOnAnyDisplay(
     const overlapWidth =
       Math.min(bounds.x + bounds.width, area.x + area.width) - Math.max(bounds.x, area.x)
     const overlapHeight =
-      Math.min(bounds.y + bounds.height, area.y + area.height) - Math.max(bounds.y, area.y)
-    return overlapWidth >= 160 && overlapHeight >= 80
+      Math.min(bounds.y + TITLE_BAR_HEIGHT, area.y + area.height) - Math.max(bounds.y, area.y)
+    return overlapWidth >= 160 && overlapHeight >= 20
   })
 }
 

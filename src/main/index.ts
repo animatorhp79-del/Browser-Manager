@@ -136,10 +136,10 @@ function createWindow(theme: Theme): void {
     }
   })
 
-  // Maximize ngay lúc tạo (cửa sổ còn ẩn) để mở lại đúng trạng thái đã lưu.
-  if (isMaximized) win.maximize()
-
-  win.on('ready-to-show', () => {
+  // maximize() tự hiện cửa sổ đang ẩn, nên phải đợi trang vẽ xong mới gọi,
+  // không thì nháy một khung trống lúc mở app. once: chỉ khôi phục lúc mở.
+  win.once('ready-to-show', () => {
+    if (isMaximized) win.maximize()
     win.show()
   })
 

@@ -50,6 +50,7 @@ export const STRINGS = {
     browsers: 'Trình duyệt',
     installed: 'Đã cài',
     notInstalled: 'Chưa cài',
+    notChecked: 'Chưa kiểm tra',
     noExePath: 'Chưa tìm thấy đường dẫn',
     recheck: 'Kiểm tra lại',
     checking: 'Đang kiểm tra...',
@@ -60,7 +61,9 @@ export const STRINGS = {
     profilesSize: 'Dung lượng thư mục profile',
     calculating: 'Đang tính…',
     approximateNote: '(gần đúng)',
+    sizeFailed: 'Không tính được',
     loading: 'Đang tải…',
+    loadFailed: 'Không đọc được',
     about: 'Về ứng dụng',
     openLogFolder: 'Mở thư mục log'
   },
