@@ -94,6 +94,8 @@ export function validateSettingsPatch(input: unknown): Partial<AppSettings> {
   for (const key of Object.keys(input)) {
     if (key !== 'theme') fail(key)
   }
-  if (input.theme !== undefined) checkOneOf(input.theme, ['dark', 'light'], 'theme')
-  return input as Partial<AppSettings>
+  // Bỏ key undefined để khi merge không ghi đè mất giá trị đang lưu.
+  if (input.theme === undefined) return {}
+  checkOneOf(input.theme, ['dark', 'light'], 'theme')
+  return { theme: input.theme as AppSettings['theme'] }
 }

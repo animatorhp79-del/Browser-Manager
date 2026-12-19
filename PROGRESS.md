@@ -48,6 +48,16 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - Còn dở / cần lát sau biết: GUI bấm tay trực tiếp CHƯA KIỂM CHỨNG qua SSH (đã kiểm chứng qua CDP gọi đúng window.api + DOM hiện JSON/title; Phúc mở npm run dev bấm Kiểm tra lại/min/max/close để xác nhận cảm giác thật). app:openDataFolder chưa gọi thật trong script (tránh mở Explorer trên máy Phúc khi test) — code shell.openPath(userData), lỗi chỉ log warn. Settings lưu key 'appSettings' trong bảng settings; main vẫn dùng DEFAULT_SETTINGS dark cho backgroundColor (theme thật từ DB + initialTheme là việc S07/S17 theo REVIEW D10). Thứ tự browsers.list() theo id (chrome, coccoc, edge).
 - Lỗi đã biết: không. Lưu ý: detect khi phải fallback registry mất ~0,6–2,9s (PowerShell) nhưng chạy async sau migrate, không chặn hiển thị cửa sổ.
 
+#### Sửa sau review S05 — 2026-12-19
+- Detect lúc khởi động giờ gửi `browsers:updated` (trước đó chỉ nút "Kiểm tra lại" gửi, nên lần mở đầu UI có thể kẹt ở "chưa cài"). `registerIpc()` trả `{ detectAndNotify }`.
+- Registry: thử hết giá trị HKLM rồi HKCU (trước đó dừng ở HKLM dù file không còn); Cốc Cốc chỉ nhận đường dẫn có thư mục `CocCoc` vì `browser.exe` là tên chung (Yandex cũng dùng).
+- PowerShell lỗi/quá 3s: giữ exePath lần trước nếu file còn, không ghi đè thành "chưa cài".
+- `setSettings({theme: undefined})` không còn xoá theme đang lưu; settings đọc từ DB được kiểm lại, sai thì dùng mặc định.
+- `openDataFolder` lỗi → ném `UNKNOWN {err}` thay vì báo thành công.
+- Xoá `src/preload/index.d.ts` (khai báo `api: unknown` trùng với env.d.ts). Bật `sandbox: true` (khác prompt S01, đúng AGENTS 5): preload chỉ được import `electron` + `@shared/*`, không dùng `fs`/`path`.
+- Đã chạy: build pass; `node scripts/dev/s05-detector-cases.mjs` đạt hết; `s05-check.mjs main|close-early` trên app build thật (thư mục dữ liệu tạm) đạt; giả lập thiếu đường dẫn chuẩn → UI tự chuyển false → true sau khi detect xong.
+- CHƯA KIỂM CHỨNG — cần người dùng: bấm chuột trực tiếp các nút (npm run dev); `openDataFolder` mở Explorer.
+
 ### S04 — Database + migrations + repositories — 2026-12-19
 - Đã làm: src/main/utils/paths.ts (getUserDataDir/getDbPath/getProfilesBaseDir/getProfileDir/getLogPath); src/main/utils/log.ts info/warn/error console + file logs/app.log append, xoay vòng >5MB sang app.log.1; wrap.ts chuyển console.error sang log.error; src/main/db/index.ts openDb singleton better-sqlite3 WAL + foreign_keys, file hỏng → đổi tên .corrupt-<timestamp> (+wal/shm), tạo mới, getStartupWarnings() chứa DB_CORRUPTED; migrations.ts theo PRAGMA user_version trong transaction, migration1 browsers/proxies(+last_test_latency_ms)/profiles/index/settings, KHÔNG profiles_fts/trigger (REVIEW D2), seed 3 browser; repos browsers/profiles/proxies/settings với mapper snake↔camel, toPublicProxy hasPassword không password, proxies get trả passwordEnc nội bộ main; main/index.ts openDb khi whenReady.
 - File chính: src/main/utils/paths.ts, src/main/utils/log.ts, src/main/db/index.ts, src/main/db/migrations.ts, src/main/db/repos/*.repo.ts, src/main/index.ts, src/main/ipc/wrap.ts.

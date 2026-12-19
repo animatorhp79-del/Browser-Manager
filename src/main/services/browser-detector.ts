@@ -62,10 +62,13 @@ function findByPaths(id: BrowserId): string | null {
 
 /**
  * Fallback registry (REVIEW D9 — KHÔNG dùng reg.exe, nhãn "(Default)" bị dịch
- * theo ngôn ngữ Windows): một lần PowerShell cho cả 3 exe, HKLM rồi HKCU,
- * xuất JSON. Giá trị chỉ được nhận nếu file thật sự tồn tại.
+ * theo ngôn ngữ Windows): một lần PowerShell cho cả 3 exe, trả mọi giá trị
+ * HKLM rồi HKCU dạng JSON. Trả null khi KHÔNG đọc được registry (timeout, lỗi) —
+ * khác với {} là đọc được nhưng không thấy.
  */
-async function findByRegistry(ids: BrowserId[]): Promise<Partial<Record<BrowserId, string>>> {
+async function findByRegistry(
+  ids: BrowserId[]
+): Promise<Partial<Record<BrowserId, string>> | null> {
   if (ids.length === 0) return {}
   const exeMap = ids.map((id) => `${id}='${EXE_NAMES[id]}'`).join(';')
   const idList = ids.map((id) => `'${id}'`).join(',')
@@ -74,13 +77,13 @@ async function findByRegistry(ids: BrowserId[]): Promise<Partial<Record<BrowserI
     `$exes=@{${exeMap}};`,
     '$result=[ordered]@{};',
     `foreach($id in @(${idList})){`,
-    '  $exe=$exes[$id]; $val=$null;',
+    '  $exe=$exes[$id]; $vals=@();',
     "  foreach($root in @('HKLM:','HKCU:')){",
     '    $p="$root\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\$exe";',
     "    $v=(Get-ItemProperty -LiteralPath $p -ErrorAction SilentlyContinue).'(default)';",
-    '    if($v){ $val=$v; break }',
+    '    if($v){ $vals+=[string]$v }',
     '  }',
-    '  $result[$id]=$val',
+    '  $result[$id]=$vals',
     '}',
     '$result | ConvertTo-Json -Compress'
   ].join(' ')
@@ -100,27 +103,41 @@ async function findByRegistry(ids: BrowserId[]): Promise<Partial<Record<BrowserI
       }
     )
   })
-  if (!stdout.trim()) return {}
+  if (!stdout.trim()) return null
 
   let parsed: unknown
   try {
     parsed = JSON.parse(stdout.trim())
   } catch {
     log.warn('[detector] Output registry không phải JSON, bỏ qua fallback.')
-    return {}
+    return null
   }
-  if (typeof parsed !== 'object' || parsed === null) return {}
+  if (typeof parsed !== 'object' || parsed === null) return null
 
   const found: Partial<Record<BrowserId, string>> = {}
   for (const id of ids) {
-    const raw = (parsed as Record<string, unknown>)[id]
-    if (typeof raw !== 'string' || raw.trim() === '') continue
-    // Bỏ dấu nháy bao quanh, expand %VAR%, chỉ nhận nếu file tồn tại.
-    const unquoted = raw.trim().replace(/^"(.*)"$/, '$1')
-    const expanded = expandEnv(unquoted)
-    if (expanded && existsSync(expanded)) found[id] = expanded
+    const exePath = pickRegistryPath(id, (parsed as Record<string, unknown>)[id])
+    if (exePath) found[id] = exePath
   }
   return found
+}
+
+/**
+ * Chọn giá trị registry dùng được đầu tiên. HKLM có thể còn sót đường dẫn của bản
+ * đã gỡ trong khi HKCU mới đúng → phải thử hết. `browser.exe` là tên chung (Yandex
+ * Browser cũng dùng) nên Cốc Cốc chỉ nhận đường dẫn có thư mục CocCoc.
+ */
+export function pickRegistryPath(id: BrowserId, values: unknown): string | null {
+  if (!Array.isArray(values)) return null
+  for (const raw of values) {
+    if (typeof raw !== 'string' || raw.trim() === '') continue
+    // Bỏ dấu nháy bao quanh, expand %VAR%, chỉ nhận nếu file tồn tại.
+    const expanded = expandEnv(raw.trim().replace(/^"(.*)"$/, '$1'))
+    if (!expanded || !existsSync(expanded)) continue
+    if (id === 'coccoc' && !/[\\/]coccoc[\\/]/i.test(expanded)) continue
+    return expanded
+  }
+  return null
 }
 
 /** So sánh phiên bản theo từng số (không so chuỗi: 9.0 < 10.0). */
@@ -180,7 +197,14 @@ async function detectOnce(): Promise<BrowserInfo[]> {
   if (missing.length > 0) {
     const fromRegistry = await findByRegistry(missing)
     for (const id of missing) {
-      if (fromRegistry[id]) exePaths.set(id, fromRegistry[id])
+      if (fromRegistry) {
+        exePaths.set(id, fromRegistry[id] ?? null)
+        continue
+      }
+      // Không đọc được registry (PowerShell chậm/treo): giữ kết quả lần trước nếu
+      // file còn đó, tránh báo nhầm "chưa cài".
+      const previous = browsersRepo.get(id)?.exePath ?? null
+      if (previous && existsSync(previous)) exePaths.set(id, previous)
     }
   }
 

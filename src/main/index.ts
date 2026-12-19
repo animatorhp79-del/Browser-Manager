@@ -5,7 +5,6 @@ import icon from '../../resources/icon.png?asset'
 import type { AppSettings } from '@shared/types'
 import { openDb } from './db'
 import { attachWindowEvents, registerIpc } from './ipc'
-import { detectBrowsers } from './services/browser-detector'
 import * as log from './utils/log'
 
 // Kiểm chứng alias @shared ở main (S03); settings thật đọc từ DB ở S17.
@@ -29,7 +28,7 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -71,7 +70,6 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-
   let dbReady = false
   try {
     openDb()
@@ -81,11 +79,12 @@ app.whenReady().then(() => {
   }
 
   // Đăng ký IPC đúng 1 lần (AGENTS 4b.8), không đặt trong createWindow.
-  registerIpc(() => mainWindow)
+  const { detectAndNotify } = registerIpc(() => mainWindow)
 
   // Detect trình duyệt sau migrate, song song với hiển thị — không chặn cửa sổ.
+  // Xong thì báo renderer, vì renderer có thể đã đọc danh sách cũ từ DB.
   if (dbReady) {
-    detectBrowsers().catch((err: unknown) => {
+    detectAndNotify().catch((err: unknown) => {
       log.error('[detector] Lỗi khi khởi động:', err)
     })
   }

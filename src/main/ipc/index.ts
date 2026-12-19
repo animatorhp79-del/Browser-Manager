@@ -1,7 +1,7 @@
 import { app, ipcMain, shell, type BrowserWindow } from 'electron'
 import { AppError } from '@shared/errors'
 import { EVENTS, IPC, type EventChannel, type EventPayloads } from '@shared/ipc'
-import type { AppSettings } from '@shared/types'
+import type { AppSettings, BrowserInfo } from '@shared/types'
 import { validateSettingsPatch } from '@shared/validation'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import * as settingsRepo from '../db/repos/settings.repo'
@@ -14,8 +14,13 @@ const SETTINGS_KEY = 'appSettings'
 const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
 
 function getSettings(): AppSettings {
-  const stored = settingsRepo.get<Partial<AppSettings>>(SETTINGS_KEY, {})
-  return { ...DEFAULT_SETTINGS, ...stored }
+  const stored = settingsRepo.get<unknown>(SETTINGS_KEY, {})
+  try {
+    return { ...DEFAULT_SETTINGS, ...validateSettingsPatch(stored) }
+  } catch {
+    log.warn('[settings] Giá trị lưu trong DB không hợp lệ, dùng mặc định.')
+    return { ...DEFAULT_SETTINGS }
+  }
 }
 
 function notImplemented(): never {
@@ -25,8 +30,11 @@ function notImplemented(): never {
 /**
  * Đăng ký TẤT CẢ channel IPC đúng 1 lần trong whenReady (AGENTS 4b.8),
  * không đặt trong createWindow. getWindow trả cửa sổ hiện tại (có thể null).
+ * Trả về hàm detect-rồi-báo renderer để main dùng cho lượt detect lúc khởi động.
  */
-export function registerIpc(getWindow: () => BrowserWindow | null): void {
+export function registerIpc(getWindow: () => BrowserWindow | null): {
+  detectAndNotify: () => Promise<BrowserInfo[]>
+} {
   const liveWindow = (): BrowserWindow | null => {
     const win = getWindow()
     return win && !win.isDestroyed() ? win : null
@@ -39,15 +47,14 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     }
   }
 
+  const detectAndNotify = async (): Promise<BrowserInfo[]> => {
+    const list = await detectBrowsers()
+    sendEvent(EVENTS.browsersUpdated, list)
+    return list
+  }
+
   // Browsers — thật.
-  ipcMain.handle(
-    IPC.browsers.detect,
-    wrapHandler(async () => {
-      const list = await detectBrowsers()
-      sendEvent(EVENTS.browsersUpdated, list)
-      return list
-    })
-  )
+  ipcMain.handle(IPC.browsers.detect, wrapHandler(detectAndNotify))
   ipcMain.handle(IPC.browsers.list, wrapHandler(() => browsersRepo.list()))
 
   // Profiles / Proxies — stub, làm ở S09 / S11.
@@ -71,7 +78,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     IPC.app.openDataFolder,
     wrapHandler(async () => {
       const error = await shell.openPath(getUserDataDir())
-      if (error) log.warn('[ipc] openDataFolder:', error)
+      if (error) throw new AppError('UNKNOWN', { err: error })
     })
   )
   ipcMain.handle(IPC.app.getSettings, wrapHandler(() => getSettings()))
@@ -111,6 +118,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     IPC.window.isMaximized,
     wrapHandler(() => liveWindow()?.isMaximized() ?? false)
   )
+
+  return { detectAndNotify }
 }
 
 /**
