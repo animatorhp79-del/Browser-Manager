@@ -123,6 +123,11 @@ export interface ProfileStatus {
   profileId: string
   running: boolean
   pid: number | null
+  /**
+   * Profile đang chạy nhưng mất forwarder proxy xác thực (mồ côi sau khi app
+   * khởi động lại — REVIEW C6): cần đóng và mở lại mới có proxy.
+   */
+  proxyLost?: boolean
 }
 
 export interface AppSettings {

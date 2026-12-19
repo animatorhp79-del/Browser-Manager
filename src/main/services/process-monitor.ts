@@ -1,5 +1,8 @@
+import type { Profile } from '@shared/types'
 import * as profilesRepo from '../db/repos/profiles.repo'
+import * as proxiesRepo from '../db/repos/proxies.repo'
 import * as log from '../utils/log'
+import { getForwarder, stopForwarder } from './proxy-forwarder'
 import { isPidAlive } from '../utils/process'
 import {
   normalizePathKey,
@@ -36,6 +39,13 @@ let initialScan: Promise<unknown> | null = null
 const missCounts = new Map<string, number>()
 let scanFailing = false
 let closedNotifier: ((profileId: string) => void) | null = null
+let proxyLostNotifier: ((profileId: string) => void) | null = null
+/**
+ * Profile đang chạy nhưng mất forwarder proxy xác thực (mồ côi sau khi app
+ * khởi động lại — REVIEW C6). Giữ ở main để profiles:statuses trả kèm:
+ * lượt quét đầu chạy trước khi renderer kịp subscribe event.
+ */
+const proxyLostIds = new Set<string>()
 
 // Thống kê hiệu năng quét để ghi PROGRESS.md (ms trung bình + CPU ước tính).
 let scanCount = 0
@@ -45,11 +55,29 @@ export function setClosedNotifier(fn: (profileId: string) => void): void {
   closedNotifier = fn
 }
 
+export function setProxyLostNotifier(fn: (profileId: string) => void): void {
+  proxyLostNotifier = fn
+}
+
+export function isProxyLost(profileId: string): boolean {
+  return proxyLostIds.has(profileId)
+}
+
+/** Launcher mở lại qua forwarder mới → hết mất proxy. */
+export function clearProxyLost(profileId: string): void {
+  proxyLostIds.delete(profileId)
+}
+
 // Detach ở bất kỳ đường nào (monitor, closeProfile) đều phát profile:closed
 // ngoài status-changed mà registry đã phát qua onRuntimeChanged.
+// Profile tắt → đóng forwarder của nó (S16), hết trạng thái mất proxy.
 registry.onRuntimeChanged((change) => {
   missCounts.delete(change.profileId)
-  if (!change.running) closedNotifier?.(change.profileId)
+  if (!change.running) {
+    proxyLostIds.delete(change.profileId)
+    void stopForwarder(change.profileId)
+    closedNotifier?.(change.profileId)
+  }
 })
 
 // Child của launcher exit: KHÔNG detach ngay (browser có thể đã chuyển giao
@@ -75,13 +103,14 @@ function reconcile(found: ScannedBrowserProcess[] | null): void {
   if (found) {
     // Map userDataDir → profileId từ DB (làm mới mỗi lượt: profile tạo/xoá
     // được nhận ngay, chi phí không đáng kể với số profile nhỏ).
-    const byDir = new Map<string, string>()
+    const byDir = new Map<string, Profile>()
     for (const profile of profilesRepo.list()) {
-      byDir.set(normalizePathKey(profile.userDataDir), profile.id)
+      byDir.set(normalizePathKey(profile.userDataDir), profile)
     }
     for (const proc of found) {
-      const profileId = byDir.get(normalizePathKey(proc.userDataDir))
-      if (!profileId || foundProfileIds.has(profileId)) continue
+      const profile = byDir.get(normalizePathKey(proc.userDataDir))
+      if (!profile || foundProfileIds.has(profile.id)) continue
+      const profileId = profile.id
       // Danh sách chụp trước khi browser tắt: attach lại sẽ làm profile vừa đóng nháy "đang mở".
       if (!isPidAlive(proc.pid)) {
         staleProfileIds.add(profileId)
@@ -89,6 +118,20 @@ function reconcile(found: ScannedBrowserProcess[] | null): void {
       }
       foundProfileIds.add(profileId)
       missCounts.delete(profileId)
+      // Profile mồ côi (chưa có trong registry, app vừa restart) mà dùng proxy
+      // xác thực: forwarder đã mất theo app cũ → báo mất proxy (REVIEW C6).
+      // Profile do chính app mở thì forwarder còn đó, không báo.
+      if (!registry.get(profileId) && !getForwarder(profileId) && profile.proxyId !== null) {
+        const proxy = proxiesRepo.get(profile.proxyId)
+        if (proxy?.username && !proxyLostIds.has(profileId)) {
+          proxyLostIds.add(profileId)
+          log.warn(
+            `[monitor] Profile ${profileId} đang chạy mồ côi với proxy xác thực — forwarder đã mất, cần đóng và mở lại`
+          )
+          proxyLostNotifier?.(profileId)
+        }
+      }
+      if (getForwarder(profileId)) proxyLostIds.delete(profileId)
       // Chưa có trong registry → profile mồ côi (app vừa restart) attach;
       // đã có nhưng pid khác → cập nhật pid.
       registry.attachOrUpdate(profileId, proc.pid)

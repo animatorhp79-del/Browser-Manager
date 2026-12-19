@@ -10,13 +10,14 @@ import { errorCode, isPermissionError } from '../utils/fs'
 import * as log from '../utils/log'
 import { isPidAlive } from '../utils/process'
 import { mergePreferences } from './prefs-manager'
-import { scanNow } from './process-monitor'
+import { clearProxyLost, scanNow } from './process-monitor'
+import { startForwarder, stopForwarder } from './proxy-forwarder'
 import { normalizePathKey } from './process-scanner'
 import { getProxyWithSecret, type ProxyWithSecret } from './proxy-service'
 import * as registry from './runtime-registry'
 
 // Mở trình duyệt theo profile (S14, SPEC 6.3 đã sửa theo REVIEW D1/D5/D13/D14).
-// CHƯA xử lý proxy có username/password (S16 local forwarder, không extension).
+// Proxy có username/password đi qua local forwarder (S16, không extension).
 // Chỉ ghi Preferences khi profile KHÔNG chạy (registry + lockfile kiểm trước).
 
 /** Báo cho IPC gửi event profile:launched (kiểm isDestroyed ở tầng IPC). */
@@ -35,7 +36,8 @@ function asciiHost(host: string): string {
 function buildArgs(
   userDataDir: string,
   incognito: boolean,
-  proxy: ProxyWithSecret | null
+  /** Giá trị --proxy-server (proxy thẳng hoặc 127.0.0.1:<forwarder>), null = không proxy. */
+  proxyServer: string | null
 ): string[] {
   // KHÔNG tự thêm dấu nháy quanh đường dẫn: Node tự quote khi có dấu cách,
   // thêm tay sẽ thành ""C:\..."" và S15 không nhận diện được (AGENTS 4b.6).
@@ -47,9 +49,9 @@ function buildArgs(
     '--disable-features=ChromeWhatsNewUI'
   ]
   if (incognito) args.push('--incognito')
-  if (proxy !== null) {
+  if (proxyServer !== null) {
     args.push(
-      `--proxy-server=${proxy.type}://${asciiHost(proxy.host)}:${proxy.port}`,
+      `--proxy-server=${proxyServer}`,
       '--proxy-bypass-list=<-loopback>',
       // REVIEW D13: chống lộ IP thật qua WebRTC khi dùng proxy.
       '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'
@@ -124,9 +126,14 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
         }
       }
     }
-    if (proxy !== null && proxy.username) {
-      // TODO(S16): proxy có xác thực đi qua local forwarder (REVIEW D1), không extension.
-      throw new AppError('PROXY_FORWARDER_FAILED', { reason: 'Chưa hỗ trợ (S16)' })
+    // Proxy có xác thực: kiểm tra giải mã được mật khẩu TRƯỚC khi đụng
+    // Preferences/spawn. hasPassword mà password null = không giải mã được
+    // (DB copy từ máy khác…); không có mật khẩu thì password rỗng là bình thường.
+    const proxyNeedsAuth = proxy !== null && Boolean(proxy.username)
+    if (proxy !== null && proxy.username && proxy.hasPassword && proxy.password === null) {
+      throw new AppError('PROXY_FORWARDER_FAILED', {
+        reason: 'Không giải mã được mật khẩu, hãy nhập lại mật khẩu proxy'
+      })
     }
 
     // Xoá lockfile sót TRƯỚC khi ghi Preferences: EBUSY/EPERM nghĩa là profile
@@ -160,8 +167,36 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
       throw err
     }
 
-    const args = buildArgs(profile.userDataDir, opts.incognito, proxy)
-    const child = await spawnBrowser(browser.exePath, args)
+    // Proxy có xác thực → local forwarder (REVIEW D1): browser nối vào
+    // 127.0.0.1:<port> không auth, forwarder chuyển lên upstream có user/pass.
+    // Proxy không auth truyền thẳng như S14.
+    let proxyServer: string | null = null
+    let forwarderStarted = false
+    if (proxy !== null && proxyNeedsAuth) {
+      const { port } = await startForwarder(profile.id, {
+        type: proxy.type,
+        host: proxy.host,
+        port: proxy.port,
+        username: proxy.username as string,
+        password: proxy.password ?? ''
+      })
+      forwarderStarted = true
+      proxyServer = `http://127.0.0.1:${port}`
+      // Mở lại thành công qua forwarder mới: hết trạng thái mất proxy (C6).
+      clearProxyLost(profile.id)
+    } else if (proxy !== null) {
+      proxyServer = `${proxy.type}://${asciiHost(proxy.host)}:${proxy.port}`
+    }
+
+    const args = buildArgs(profile.userDataDir, opts.incognito, proxyServer)
+    let child: ChildProcess
+    try {
+      child = await spawnBrowser(browser.exePath, args)
+    } catch (err) {
+      // Spawn lỗi → đóng forwarder vừa mở, không để port sót (rollback).
+      if (forwarderStarted) await stopForwarder(profile.id)
+      throw err
+    }
     const pid = child.pid as number
     const startedAt = Date.now()
 
@@ -191,7 +226,13 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
     profilesRepo.setLastLaunched(profile.id)
     log.info(
       `[launcher] Đã mở profile ${profile.id} bằng ${browser.displayName} PID ${pid}` +
-        `${opts.incognito ? ' (ẩn danh)' : ''}${proxy ? ` qua proxy ${proxy.type}://${asciiHost(proxy.host)}:${proxy.port}` : ''}`
+        `${opts.incognito ? ' (ẩn danh)' : ''}${
+          proxy
+            ? proxyNeedsAuth
+              ? ` qua forwarder ${proxyServer} → ${proxy.type}://***@${asciiHost(proxy.host)}:${proxy.port}`
+              : ` qua proxy ${proxyServer}`
+            : ''
+        }`
     )
     launchNotifier?.(profile.id, pid)
     return { pid }

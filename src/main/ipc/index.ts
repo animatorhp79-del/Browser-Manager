@@ -13,7 +13,12 @@ import {
   updateProfile
 } from '../services/profile-service'
 import { closeProfile, launchProfile, setLaunchNotifier } from '../services/browser-launcher'
-import { setClosedNotifier, whenInitialScanDone } from '../services/process-monitor'
+import {
+  isProxyLost,
+  setClosedNotifier,
+  setProxyLostNotifier,
+  whenInitialScanDone
+} from '../services/process-monitor'
 import { createProxy, deleteProxy, listProxies, updateProxy } from '../services/proxy-service'
 import * as runtimeRegistry from '../services/runtime-registry'
 import { testProxy, testProxyDraft } from '../services/proxy-tester'
@@ -59,7 +64,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     sendEvent(EVENTS.profileStatusChanged, {
       profileId: change.profileId,
       running: change.running,
-      pid: change.pid
+      pid: change.pid,
+      proxyLost: change.running && isProxyLost(change.profileId)
     })
   })
   setLaunchNotifier((profileId, pid) => {
@@ -67,6 +73,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   })
   setClosedNotifier((profileId) => {
     sendEvent(EVENTS.profileClosed, { profileId })
+  })
+  // Profile mồ côi mất forwarder proxy xác thực (S16, REVIEW C6).
+  setProxyLostNotifier((profileId) => {
+    sendEvent(EVENTS.profileProxyLost, { profileId })
   })
 
   // Profiles — thật (S09 CRUD, S14 launch, S15 close/statuses + monitor).
@@ -103,7 +113,13 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     wrapHandler(async () => {
       // Chờ lượt quét đầu tiên xong để profile mồ côi hiện đúng (S15).
       await whenInitialScanDone()
-      return runtimeRegistry.statuses()
+      const statuses = runtimeRegistry.statuses()
+      // Kèm proxyLost: lượt quét đầu có thể xong trước khi renderer subscribe
+      // event profile:proxy-lost, badge/toast dựa vào đây (C6).
+      for (const status of Object.values(statuses)) {
+        status.proxyLost = isProxyLost(status.profileId)
+      }
+      return statuses
     })
   )
 

@@ -1,6 +1,6 @@
 import type { Ref } from 'react'
 import { motion } from 'framer-motion'
-import { FileText, Globe, Play, Settings, Square, Trash2 } from 'lucide-react'
+import { AlertTriangle, FileText, Globe, Play, Settings, Square, Trash2 } from 'lucide-react'
 import type { BrowserInfo, Profile, Proxy } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
@@ -8,6 +8,7 @@ import { isBrowserMissing } from '../../stores/useBrowserStore'
 import { useProfileStore } from '../../stores/useProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
+import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { ProxyBadge } from '../ui/ProxyBadge'
@@ -40,6 +41,7 @@ export function ProfileCard({
   const launch = useProfileStore((state) => state.launch)
   const close = useProfileStore((state) => state.close)
   const closing = useProfileStore((state) => state.closingIds.has(profile.id))
+  const proxyLost = useProfileStore((state) => state.proxyLostIds.has(profile.id))
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
   const browserName = browser?.displayName ?? STRINGS.browserNames[profile.browserId]
 
@@ -97,6 +99,12 @@ export function ProfileCard({
               {proxy.host}:{proxy.port}
             </span>
             <ProxyBadge type={proxy.type} className="shrink-0" />
+            {proxyLost && (
+              <Badge variant="warning" className="shrink-0">
+                <AlertTriangle className="h-3 w-3" />
+                <span title={STRINGS.profile.proxyLostHint}>{STRINGS.profile.proxyLostBadge}</span>
+              </Badge>
+            )}
           </div>
         ) : profile.proxyId === null ? (
           <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-muted)]">

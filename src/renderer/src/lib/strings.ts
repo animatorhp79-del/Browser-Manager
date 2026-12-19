@@ -50,6 +50,11 @@ export const STRINGS = {
     open: 'Mở',
     close: 'Đóng',
     closedToast: (name: string): string => `Profile "${name}" đã đóng`,
+    proxyLostToast: (name: string): string =>
+      `Profile "${name}" mất kết nối proxy xác thực. Hãy đóng và mở lại.`,
+    proxyLostBadge: 'Mất proxy',
+    proxyLostHint:
+      'Proxy xác thực đã ngắt vì app khởi động lại. Hãy đóng và mở lại profile để kết nối lại.',
     edit: 'Sửa profile',
     delete: 'Xoá profile',
     noProxy: 'Không dùng proxy',

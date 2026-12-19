@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -6,10 +6,48 @@ import type { Theme } from '@shared/types'
 import { openDb } from './db'
 import { attachWindowEvents, registerIpc } from './ipc'
 import { startProcessMonitor, stopProcessMonitor } from './services/process-monitor'
+import { countForwarders, stopAllForwarders } from './services/proxy-forwarder'
 import { getSettings } from './services/settings-service'
+import { MAIN_STRINGS } from './strings'
 import * as log from './utils/log'
 
 let mainWindow: BrowserWindow | null = null
+/** Đã xác nhận thoát: before-quit/window close lần sau không hỏi lại (C5). */
+let isQuitting = false
+/** Dialog hỏi thoát đang mở: không chồng dialog thứ hai. */
+let quitDialogOpen = false
+
+/**
+ * Thoát app khi còn forwarder proxy xác thực (S16, REVIEW C5): browser vẫn
+ * chạy tiếp (detached) nhưng mất kết nối proxy → hỏi trước. Huỷ = ở lại
+ * (cửa sổ còn nguyên, monitor/forwarder chạy tiếp); Vẫn thoát = đóng hết
+ * forwarder rồi app.quit() (không app.exit — safeStorage cần quit êm).
+ */
+async function confirmQuitWithForwarders(): Promise<void> {
+  if (quitDialogOpen) return
+  quitDialogOpen = true
+  try {
+    const strings = MAIN_STRINGS.quitWithForwarders
+    const options: Electron.MessageBoxOptions = {
+      type: 'warning',
+      title: strings.title,
+      message: strings.message(countForwarders()),
+      buttons: [strings.stillQuit, strings.cancel],
+      defaultId: 1,
+      cancelId: 1
+    }
+    const { response } =
+      mainWindow && !mainWindow.isDestroyed()
+        ? await dialog.showMessageBox(mainWindow, options)
+        : await dialog.showMessageBox(options)
+    if (response !== 0) return // Huỷ: ở lại.
+    isQuitting = true
+    await stopAllForwarders()
+    app.quit()
+  } finally {
+    quitDialogOpen = false
+  }
+}
 
 function createWindow(theme: Theme): void {
   // Create the browser window.
@@ -35,6 +73,13 @@ function createWindow(theme: Theme): void {
   })
 
   attachWindowEvents(mainWindow)
+
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && countForwarders() > 0) {
+      event.preventDefault()
+      void confirmQuitWithForwarders()
+    }
+  })
 
   mainWindow.on('ready-to-show', () => {
     mainWindow?.show()
@@ -109,8 +154,14 @@ app.whenReady().then(() => {
   })
 })
 
-// Dừng monitor hẳn khi thoát: clearTimeout + kill PowerShell đang quét (S15).
-app.on('before-quit', () => {
+// Thoát app (S15 dừng monitor; S16 hỏi trước khi còn forwarder — C5).
+// app.quit() sau khi Vẫn thoát gọi lại before-quit: isQuitting chặn hỏi lần 2.
+app.on('before-quit', (event) => {
+  if (!isQuitting && countForwarders() > 0) {
+    event.preventDefault()
+    void confirmQuitWithForwarders()
+    return
+  }
   stopProcessMonitor()
 })
 

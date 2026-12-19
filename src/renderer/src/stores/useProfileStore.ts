@@ -17,6 +17,8 @@ interface ProfileState {
   closingIds: ReadonlySet<string>
   /** Trạng thái chạy realtime từ main (S14 registry; S15 polling mở rộng). */
   statuses: Record<string, ProfileStatus>
+  /** Profile mồ côi mất forwarder proxy xác thực (S16, C6): badge trên card. */
+  proxyLostIds: ReadonlySet<string>
   load: () => Promise<void>
   create: (input: CreateProfileInput) => Promise<Profile>
   update: (id: string, patch: UpdateProfileInput) => Promise<Profile>
@@ -48,6 +50,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   deletingIds: new Set(),
   closingIds: new Set(),
   statuses: {},
+  proxyLostIds: new Set(),
 
   load: async () => {
     set({ loading: true })
@@ -55,7 +58,13 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       set({ profiles: await window.api.profiles.list() })
       // Trạng thái chạy lúc khởi động (profile mở từ trước khi renderer nạp lại).
       try {
-        set({ statuses: await window.api.profiles.statuses() })
+        const statuses = await window.api.profiles.statuses()
+        set({ statuses })
+        // Mất proxy xác thực (C6): event có thể đã phát trước khi renderer
+        // subscribe → toast + badge dựa vào statuses, không toast trùng.
+        for (const status of Object.values(statuses)) {
+          if (status.proxyLost) markProxyLost(status.profileId)
+        }
       } catch (err) {
         console.error('[profiles] Không đọc được trạng thái chạy:', err)
       }
@@ -116,6 +125,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         incognito: options.incognito,
         blockLocation: options.blockLocation
       })
+      // Mở lại qua forwarder mới: hết mất proxy (C6).
+      if (get().proxyLostIds.has(profile.id)) {
+        const proxyLostIds = new Set(get().proxyLostIds)
+        proxyLostIds.delete(profile.id)
+        set({ proxyLostIds })
+      }
       // Cập nhật ngay, không chờ event (event status-changed cũng sẽ tới).
       set({
         statuses: {
@@ -169,11 +184,32 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 /** Thời điểm user tự bấm Đóng theo profile — chống toast trùng với profile:closed. */
 const userClosedAt = new Map<string, number>()
 
+/** Đánh dấu mất proxy + toast warning đúng 1 lần cho mỗi profile (C6). */
+function markProxyLost(profileId: string): void {
+  const state = useProfileStore.getState()
+  if (state.proxyLostIds.has(profileId)) return
+  useProfileStore.setState({ proxyLostIds: new Set(state.proxyLostIds).add(profileId) })
+  const profile = state.profiles.find((item) => item.id === profileId)
+  if (profile) {
+    pushToast({ type: 'warning', title: STRINGS.profile.proxyLostToast(profile.name) })
+  }
+}
+
 // Realtime: main báo mỗi khi profile mở/đóng (monitor polling ở S15).
 window.api.on(EVENTS.profileStatusChanged, (status) => {
   useProfileStore.setState((state) => ({
     statuses: { ...state.statuses, [status.profileId]: status }
   }))
+  if (!status.running && useProfileStore.getState().proxyLostIds.has(status.profileId)) {
+    const proxyLostIds = new Set(useProfileStore.getState().proxyLostIds)
+    proxyLostIds.delete(status.profileId)
+    useProfileStore.setState({ proxyLostIds })
+  }
+})
+
+// Profile mồ côi mất forwarder proxy xác thực (S16, C6) → toast + badge.
+window.api.on(EVENTS.profileProxyLost, ({ profileId }) => {
+  markProxyLost(profileId)
 })
 
 // Profile đóng (kể cả user tự tắt cửa sổ browser) → toast info, trừ khi

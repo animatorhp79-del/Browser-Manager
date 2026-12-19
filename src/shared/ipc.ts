@@ -57,6 +57,7 @@ export const EVENTS = {
   profileStatusChanged: 'profile:status-changed',
   profileLaunched: 'profile:launched',
   profileClosed: 'profile:closed',
+  profileProxyLost: 'profile:proxy-lost',
   browsersUpdated: 'browsers:updated',
   windowMaximizedChanged: 'window:maximized-changed'
 } as const
@@ -67,6 +68,8 @@ export interface EventPayloads {
   [EVENTS.profileStatusChanged]: ProfileStatus
   [EVENTS.profileLaunched]: { profileId: string; pid: number }
   [EVENTS.profileClosed]: { profileId: string }
+  /** Profile mồ côi dùng proxy xác thực: forwarder đã mất theo app cũ (C6). */
+  [EVENTS.profileProxyLost]: { profileId: string }
   [EVENTS.browsersUpdated]: BrowserInfo[]
   [EVENTS.windowMaximizedChanged]: { isMaximized: boolean }
 }
