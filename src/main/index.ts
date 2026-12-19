@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import type { Theme } from '@shared/types'
 import { openDb } from './db'
 import { attachWindowEvents, registerIpc } from './ipc'
+import { startProcessMonitor, stopProcessMonitor } from './services/process-monitor'
 import { getSettings } from './services/settings-service'
 import * as log from './utils/log'
 
@@ -90,6 +91,15 @@ app.whenReady().then(() => {
     })
   }
 
+  // Theo dõi process profile (S15): quét ngay để nhận diện profile mồ côi,
+  // poll 3s (giãn 10s khi không profile chạy + cửa sổ không focus).
+  if (dbReady) {
+    startProcessMonitor({
+      isWindowFocused: () => mainWindow?.isFocused() ?? false,
+      dev: is.dev
+    })
+  }
+
   createWindow(getSettings().theme)
 
   app.on('activate', function () {
@@ -102,6 +112,11 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
+// Dừng monitor hẳn khi thoát: clearTimeout + kill PowerShell đang quét (S15).
+app.on('before-quit', () => {
+  stopProcessMonitor()
+})
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()

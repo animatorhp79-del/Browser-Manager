@@ -12,17 +12,14 @@ import {
   listProfiles,
   updateProfile
 } from '../services/profile-service'
-import { launchProfile, setLaunchNotifier } from '../services/browser-launcher'
+import { closeProfile, launchProfile, setLaunchNotifier } from '../services/browser-launcher'
+import { setClosedNotifier, whenInitialScanDone } from '../services/process-monitor'
 import { createProxy, deleteProxy, listProxies, updateProxy } from '../services/proxy-service'
 import * as runtimeRegistry from '../services/runtime-registry'
 import { testProxy, testProxyDraft } from '../services/proxy-tester'
 import { getSettings, updateSettings } from '../services/settings-service'
 import { getUserDataDir } from '../utils/paths'
 import { wrapHandler } from './wrap'
-
-function notImplemented(): never {
-  throw new AppError('UNKNOWN', { err: 'Chưa triển khai' })
-}
 
 /**
  * Đăng ký TẤT CẢ channel IPC đúng 1 lần trong whenReady (AGENTS 4b.8),
@@ -68,8 +65,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   setLaunchNotifier((profileId, pid) => {
     sendEvent(EVENTS.profileLaunched, { profileId, pid })
   })
+  setClosedNotifier((profileId) => {
+    sendEvent(EVENTS.profileClosed, { profileId })
+  })
 
-  // Profiles — thật (S09 CRUD, S14 launch/statuses); close vẫn stub tới S15.
+  // Profiles — thật (S09 CRUD, S14 launch, S15 close/statuses + monitor).
   ipcMain.handle(
     IPC.profiles.list,
     wrapHandler((filter: unknown) => listProfiles(filter))
@@ -94,10 +94,17 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     IPC.profiles.launch,
     wrapHandler((opts: unknown) => launchProfile(opts))
   )
-  ipcMain.handle(IPC.profiles.close, wrapHandler(notImplemented))
+  ipcMain.handle(
+    IPC.profiles.close,
+    wrapHandler((id: unknown) => closeProfile(id))
+  )
   ipcMain.handle(
     IPC.profiles.statuses,
-    wrapHandler(() => runtimeRegistry.statuses())
+    wrapHandler(async () => {
+      // Chờ lượt quét đầu tiên xong để profile mồ côi hiện đúng (S15).
+      await whenInitialScanDone()
+      return runtimeRegistry.statuses()
+    })
   )
 
   // Proxies — thật (S11 CRUD, S12 test/testDraft).

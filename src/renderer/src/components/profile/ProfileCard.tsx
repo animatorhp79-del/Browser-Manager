@@ -3,7 +3,6 @@ import { motion } from 'framer-motion'
 import { FileText, Globe, Play, Settings, Square, Trash2 } from 'lucide-react'
 import type { BrowserInfo, Profile, Proxy } from '@shared/types'
 import { cn } from '../../lib/cn'
-import { toastError } from '../../lib/errors'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing } from '../../stores/useBrowserStore'
 import { useProfileStore } from '../../stores/useProfileStore'
@@ -39,17 +38,10 @@ export function ProfileCard({
 }: ProfileCardProps): React.JSX.Element {
   const openModal = useUIStore((state) => state.openModal)
   const launch = useProfileStore((state) => state.launch)
+  const close = useProfileStore((state) => state.close)
+  const closing = useProfileStore((state) => state.closingIds.has(profile.id))
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
   const browserName = browser?.displayName ?? STRINGS.browserNames[profile.browserId]
-
-  const handleClose = async (): Promise<void> => {
-    // S15 sẽ nối process monitor; hiện tại profiles:close còn là stub.
-    try {
-      await window.api.profiles.close(profile.id)
-    } catch (err) {
-      toastError(err)
-    }
-  }
 
   return (
     <motion.div
@@ -61,7 +53,7 @@ export function ProfileCard({
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       data-testid="profile-card"
       data-profile-id={profile.id}
-      aria-busy={deleting || undefined}
+      aria-busy={deleting || closing || undefined}
     >
       {/* Hover đặt ở thẻ con: framer-motion ghi transform inline lên thẻ ngoài nên
           hover:-translate-y ở đó không có tác dụng, còn transition CSS thì giật với layout. */}
@@ -132,8 +124,9 @@ export function ProfileCard({
             <Button
               variant="danger"
               leftIcon={<Square className="h-3.5 w-3.5" />}
+              loading={closing}
               disabled={deleting}
-              onClick={() => void handleClose()}
+              onClick={() => void close(profile)}
               className="flex-1"
             >
               {STRINGS.profile.close}

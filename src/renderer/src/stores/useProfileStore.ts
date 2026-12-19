@@ -13,6 +13,8 @@ interface ProfileState {
   loading: boolean
   /** Profile đang xoá (file bị khoá thì mất ~2 giây): card khoá nút trong lúc chờ. */
   deletingIds: ReadonlySet<string>
+  /** Profile đang đóng (chờ status-changed running=false hoặc timeout 8s): nút Đóng loading. */
+  closingIds: ReadonlySet<string>
   /** Trạng thái chạy realtime từ main (S14 registry; S15 polling mở rộng). */
   statuses: Record<string, ProfileStatus>
   load: () => Promise<void>
@@ -25,6 +27,8 @@ interface ProfileState {
     browserName: string,
     options: { incognito: boolean; blockLocation: boolean }
   ) => Promise<boolean>
+  /** Đóng profile êm qua main (S15); lỗi toastError. */
+  close: (profile: Profile) => Promise<void>
 }
 
 /** Lỗi validation do form hiển thị dưới đúng field, không bắn toast trùng. */
@@ -42,6 +46,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   // true ngay từ đầu: lần vẽ đầu tiên hiện skeleton, không nháy "Chưa có profile nào".
   loading: true,
   deletingIds: new Set(),
+  closingIds: new Set(),
   statuses: {},
 
   load: async () => {
@@ -136,14 +141,54 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       toastError(err)
       return false
     }
+  },
+
+  close: async (profile) => {
+    if (get().closingIds.has(profile.id)) return
+    // Ghi dấu user tự bấm Đóng để không toast trùng với profile:closed (gộp 2s).
+    userClosedAt.set(profile.id, Date.now())
+    set({ closingIds: new Set(get().closingIds).add(profile.id) })
+    try {
+      const closePromise = window.api.profiles.close(profile.id)
+      // Loading tới khi status-changed về running=false hoặc timeout 8s.
+      const deadline = Date.now() + 8000
+      while (get().statuses[profile.id]?.running === true && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 200))
+      }
+      await closePromise
+    } catch (err) {
+      toastError(err)
+    } finally {
+      const closingIds = new Set(get().closingIds)
+      closingIds.delete(profile.id)
+      set({ closingIds })
+    }
   }
 }))
 
-// Realtime: main báo mỗi khi profile mở/đóng (child exit ở S14, polling ở S15).
+/** Thời điểm user tự bấm Đóng theo profile — chống toast trùng với profile:closed. */
+const userClosedAt = new Map<string, number>()
+
+// Realtime: main báo mỗi khi profile mở/đóng (monitor polling ở S15).
 window.api.on(EVENTS.profileStatusChanged, (status) => {
   useProfileStore.setState((state) => ({
     statuses: { ...state.statuses, [status.profileId]: status }
   }))
+})
+
+// Profile đóng (kể cả user tự tắt cửa sổ browser) → toast info, trừ khi
+// chính user vừa bấm Đóng trong 2s (không toast trùng).
+window.api.on(EVENTS.profileClosed, ({ profileId }) => {
+  const closedByUserAt = userClosedAt.get(profileId)
+  const closingByUser = useProfileStore.getState().closingIds.has(profileId)
+  if (closingByUser || (closedByUserAt !== undefined && Date.now() - closedByUserAt < 2000)) {
+    userClosedAt.delete(profileId)
+    return
+  }
+  const profile = useProfileStore.getState().profiles.find((item) => item.id === profileId)
+  if (profile) {
+    pushToast({ type: 'info', title: STRINGS.profile.closedToast(profile.name) })
+  }
 })
 
 /**

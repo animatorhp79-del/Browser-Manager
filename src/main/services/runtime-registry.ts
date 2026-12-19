@@ -3,9 +3,9 @@ import { EventEmitter } from 'node:events'
 import type { ProfileStatus } from '@shared/types'
 import { setIsProfileRunning } from './profile-service'
 
-// Nguồn sự thật tạm thời cho trạng thái chạy (S14): chỉ biết profile do chính
-// app này mở và còn giữ child process. S15 mở rộng bằng polling process hệ
-// thống (nhận diện cả instance mở ngoài app / chuyển giao instance).
+// Nguồn sự thật trong bộ nhớ cho trạng thái chạy: launcher attach khi mở,
+// process-monitor (S15) đối chiếu với process hệ thống để nhận diện cả
+// profile mồ côi sau khi app khởi động lại / chuyển giao instance.
 
 export interface RuntimeEntry {
   profileId: string
@@ -36,6 +36,18 @@ function emitChanged(change: RuntimeChanged): void {
 }
 
 /**
+ * Child do launcher spawn đã exit. KHÔNG detach ngay ở đây: process-monitor
+ * quét ngay để xác nhận browser thật sự đóng hay đã chuyển giao instance.
+ */
+export function onChildExit(listener: (profileId: string, pid: number) => void): void {
+  emitter.on('child-exit', listener)
+}
+
+export function notifyChildExit(profileId: string, pid: number): void {
+  emitter.emit('child-exit', profileId, pid)
+}
+
+/**
  * Đánh dấu "đang mở" ngay đầu launchProfile (trước mọi await).
  * Trả false nếu profile đang chạy hoặc đang mở dở → PROFILE_ALREADY_RUNNING.
  */
@@ -59,6 +71,21 @@ export function attach(profileId: string, pid: number, child?: ChildProcess): Ru
   entries.set(profileId, entry)
   emitChanged({ profileId, running: true, pid })
   return entry
+}
+
+/**
+ * Monitor thấy process của profile: chưa có entry → attach (mồ côi);
+ * đã có nhưng pid khác → cập nhật pid (giữ child nếu còn); trùng pid → không phát event thừa.
+ */
+export function attachOrUpdate(profileId: string, pid: number): void {
+  const existing = entries.get(profileId)
+  if (!existing) {
+    attach(profileId, pid)
+    return
+  }
+  if (existing.pid === pid) return
+  existing.pid = pid
+  emitChanged({ profileId, running: true, pid })
 }
 
 export function detach(profileId: string): void {

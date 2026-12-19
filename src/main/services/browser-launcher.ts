@@ -9,6 +9,8 @@ import * as profilesRepo from '../db/repos/profiles.repo'
 import { errorCode, isPermissionError } from '../utils/fs'
 import * as log from '../utils/log'
 import { mergePreferences } from './prefs-manager'
+import { getLastScan, scanNow } from './process-monitor'
+import { normalizePathKey } from './process-scanner'
 import { getProxyWithSecret, type ProxyWithSecret } from './proxy-service'
 import * as registry from './runtime-registry'
 
@@ -166,20 +168,21 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
       const livedMs = Date.now() - startedAt
       if (livedMs < 2000) {
         // Child thoát gần như ngay: có thể browser đã chuyển giao cho instance
-        // khác đang giữ user-data-dir này. S15 polling sẽ xác nhận chắc chắn.
+        // khác đang giữ user-data-dir này. Monitor quét ngay để xác nhận,
+        // không detach vội (tránh báo đã đóng trong khi cửa sổ vẫn mở).
         log.warn(
           `[launcher] Profile ${profile.id} (PID ${pid}) thoát sau ${livedMs}ms ` +
-            `(code=${code}, signal=${signal}) — có thể đã chuyển giao cho instance khác, S15 polling sẽ xác nhận`
+            `(code=${code}, signal=${signal}) — có thể đã chuyển giao cho instance khác, monitor sẽ quét xác nhận`
         )
       } else {
         log.info(`[launcher] Profile ${profile.id} (PID ${pid}) đã đóng (code=${code})`)
       }
-      registry.detach(profile.id)
+      registry.notifyChildExit(profile.id, pid)
     })
     // Sau khi spawn thành công, lỗi muộn của child không được làm sập main.
     child.on('error', (err) => {
       log.warn(`[launcher] Lỗi process profile ${profile.id} (PID ${pid}):`, err)
-      registry.detach(profile.id)
+      registry.notifyChildExit(profile.id, pid)
     })
     child.unref()
 
@@ -194,4 +197,98 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
   } finally {
     registry.endLaunch(opts.profileId)
   }
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/** Process còn sống không: kill(pid, 0) ném ESRCH khi đã chết, EPERM khi còn sống khác quyền. */
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** Chạy taskkill, chờ xong, không parse output (output bị dịch theo ngôn ngữ Windows). */
+function runTaskkill(args: string[]): Promise<number | null> {
+  return new Promise((resolvePromise) => {
+    const child = spawn('taskkill', args, { windowsHide: true, stdio: 'ignore' })
+    child.on('error', () => resolvePromise(null))
+    child.on('close', (code) => resolvePromise(code))
+  })
+}
+
+/**
+ * Đóng profile êm (S15, REVIEW D4): taskkill /PID (KHÔNG /T, không /F — gửi
+ * WM_CLOSE), 2,5s còn sống gửi lại 1 lần, poll tối đa 5s, còn thì /T /F.
+ * Không chạy → im lặng thành công.
+ */
+export async function closeProfile(idInput: unknown): Promise<void> {
+  if (typeof idInput !== 'string' || idInput.length === 0) {
+    throw new AppError('VALIDATION_ERROR', { field: 'id' })
+  }
+  const profile = profilesRepo.get(idInput)
+  if (!profile) throw new AppError('PROFILE_NOT_FOUND')
+
+  // Registry chưa biết (profile mồ côi chưa kịp quét) → quét ngay 1 lượt.
+  if (!registry.get(profile.id)) await scanNow()
+  const entry = registry.get(profile.id)
+  if (!entry) return // Không chạy: im lặng thành công.
+
+  const pid = entry.pid
+  // PID có thể bị Windows tái sử dụng: quét mới nhất xác nhận pid vẫn là
+  // process của đúng user-data-dir này; không khớp → coi như đã đóng, KHÔNG kill.
+  await scanNow()
+  const confirmed = getLastScan().some(
+    (proc) =>
+      proc.pid === pid &&
+      normalizePathKey(proc.userDataDir) === normalizePathKey(profile.userDataDir)
+  )
+  if (!confirmed) {
+    log.warn(
+      `[launcher] Đóng profile ${profile.id}: PID ${pid} không còn khớp user-data-dir trong lượt quét mới nhất — coi như đã đóng, không kill`
+    )
+    registry.detach(profile.id)
+    return
+  }
+
+  const startedAt = Date.now()
+  const gentleCode = await runTaskkill(['/PID', String(pid)])
+  log.info(`[launcher] Đóng êm profile ${profile.id} (PID ${pid}): taskkill trả ${gentleCode}`)
+  let resent = false
+  while (Date.now() - startedAt < 5000) {
+    if (!isPidAlive(pid)) break
+    if (!resent && Date.now() - startedAt >= 2500) {
+      // Thỉnh thoảng lệnh đóng đầu trả 0 nhưng browser không đóng (đo ở S14).
+      resent = true
+      log.info(
+        `[launcher] Profile ${profile.id} (PID ${pid}) còn sống sau 2,5s — gửi lại lệnh đóng êm`
+      )
+      const resendCode = await runTaskkill(['/PID', String(pid)])
+      log.info(`[launcher] Gửi lại đóng êm profile ${profile.id}: taskkill trả ${resendCode}`)
+    }
+    await sleep(250)
+  }
+
+  if (isPidAlive(pid)) {
+    log.warn(
+      `[launcher] Profile ${profile.id} (PID ${pid}) không đóng êm sau 5s — đóng cưỡng bức /T /F`
+    )
+    await runTaskkill(['/PID', String(pid), '/T', '/F'])
+    const forceStartedAt = Date.now()
+    while (isPidAlive(pid) && Date.now() - forceStartedAt < 3000) {
+      await sleep(250)
+    }
+  }
+
+  if (isPidAlive(pid)) {
+    log.error(`[launcher] Profile ${profile.id} (PID ${pid}) vẫn còn sống sau đóng cưỡng bức`)
+  } else {
+    log.info(
+      `[launcher] Đã đóng profile ${profile.id} (PID ${pid}) sau ${Date.now() - startedAt}ms`
+    )
+  }
+  registry.detach(profile.id)
 }

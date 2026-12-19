@@ -49,6 +49,7 @@ export const STRINGS = {
     clearFilter: 'Xoá bộ lọc',
     open: 'Mở',
     close: 'Đóng',
+    closedToast: (name: string): string => `Profile "${name}" đã đóng`,
     edit: 'Sửa profile',
     delete: 'Xoá profile',
     noProxy: 'Không dùng proxy',
