@@ -98,7 +98,8 @@ export interface Api {
     list(): Promise<Proxy[]>
     create(input: ProxyInput): Promise<Proxy>
     update(id: string, patch: ProxyInput): Promise<Proxy>
-    delete(id: string): Promise<void>
+    /** Xoá proxy, trả số profile bị gỡ proxy (FK SET NULL) để renderer báo (S11). */
+    delete(id: string): Promise<{ affectedProfiles: number }>
     test(id: string): Promise<ProxyTestResult>
   }
   app: {

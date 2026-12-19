@@ -80,12 +80,15 @@ export function toPublicProxy(row: ProxyRowInternal): Proxy {
 }
 
 export function list(): ProxyRowInternal[] {
-  const rows = getDb().prepare('SELECT * FROM proxies ORDER BY created_at DESC').all() as ProxyDbRow[]
+  const rows = getDb()
+    .prepare('SELECT * FROM proxies ORDER BY created_at DESC')
+    .all() as ProxyDbRow[]
   return rows.map(toInternal)
 }
 
 export function get(id: string): ProxyRowInternal | null {
-  const row = getDb().prepare('SELECT * FROM proxies WHERE id = ?').get(id) as ProxyDbRow | undefined
+  const row = getDb().prepare('SELECT * FROM proxies WHERE id = ?').get(id) as
+    ProxyDbRow | undefined
   return row ? toInternal(row) : null
 }
 
@@ -132,7 +135,9 @@ export function update(id: string, patch: ProxyPatch): void {
     }
   }
   sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')")
-  getDb().prepare(`UPDATE proxies SET ${sets.join(', ')} WHERE id = @id`).run(params)
+  getDb()
+    .prepare(`UPDATE proxies SET ${sets.join(', ')} WHERE id = @id`)
+    .run(params)
 }
 
 export function remove(id: string): void {
@@ -153,6 +158,25 @@ export function setTestResult(id: string, result: ProxyTestResult): void {
       ok: result.ok ? 1 : 0,
       latencyMs: result.latencyMs ?? null
     })
+}
+
+/** Xoá kết quả test cũ khi cấu hình kết nối đổi (S11). */
+export function clearTestResult(id: string): void {
+  getDb()
+    .prepare(
+      `UPDATE proxies SET last_test_at = NULL, last_test_ip = NULL,
+         last_test_country = NULL, last_test_ok = NULL, last_test_latency_ms = NULL
+       WHERE id = ?`
+    )
+    .run(id)
+}
+
+/** Số profile đang dùng proxy này (báo khi xoá proxy, S11). */
+export function countProfilesUsingProxy(id: string): number {
+  const row = getDb().prepare('SELECT COUNT(*) AS c FROM profiles WHERE proxy_id = ?').get(id) as {
+    c: number
+  }
+  return row.c
 }
 
 export { remove as delete }

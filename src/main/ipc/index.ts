@@ -12,6 +12,7 @@ import {
   listProfiles,
   updateProfile
 } from '../services/profile-service'
+import { createProxy, deleteProxy, listProxies, updateProxy } from '../services/proxy-service'
 import { getSettings, updateSettings } from '../services/settings-service'
 import { getUserDataDir } from '../utils/paths'
 import { wrapHandler } from './wrap'
@@ -78,11 +79,24 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   ipcMain.handle(IPC.profiles.close, wrapHandler(notImplemented))
   ipcMain.handle(IPC.profiles.statuses, wrapHandler(notImplemented))
 
-  // Proxies — stub, làm ở S11.
-  ipcMain.handle(IPC.proxies.list, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.proxies.create, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.proxies.update, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.proxies.delete, wrapHandler(notImplemented))
+  // Proxies — thật (S11); test vẫn stub tới S12.
+  // Chỉ trả Proxy công khai (hasPassword), không bao giờ gửi password/passwordEnc (D7).
+  ipcMain.handle(
+    IPC.proxies.list,
+    wrapHandler(() => listProxies())
+  )
+  ipcMain.handle(
+    IPC.proxies.create,
+    wrapHandler((input: unknown) => createProxy(input))
+  )
+  ipcMain.handle(
+    IPC.proxies.update,
+    wrapHandler((id: unknown, patch: unknown) => updateProxy(id, patch))
+  )
+  ipcMain.handle(
+    IPC.proxies.delete,
+    wrapHandler((id: unknown) => deleteProxy(id))
+  )
   ipcMain.handle(IPC.proxies.test, wrapHandler(notImplemented))
 
   // App — thật.
