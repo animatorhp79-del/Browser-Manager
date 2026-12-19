@@ -9,7 +9,7 @@ SPEC.md, UI_SPEC.md  ← đặc tả gốc
 prompts/
   00_HUONG_DAN.md        ← file này
   00_BAT_DAU_PHIEN.md    ← dán ĐẦU TIÊN mỗi khi mở chat mới / đổi tài khoản
-  S01_...md → S20_...md  ← mỗi file = 1 lát
+  S01_...md → S21_...md  ← mỗi file = 1 lát
   99_REVIEW_LAT.md       ← nhờ AI (khác) review lát vừa xong
   98_SUA_LOI.md          ← khi lát bị lỗi / build fail
 ```

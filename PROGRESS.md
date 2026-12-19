@@ -26,6 +26,7 @@
 | S18 | Polish: motion, phím tắt, a11y, skeleton | [x] | 2026-12-19 | MotionConfig/reduced-motion, Ctrl+F/P, skeleton sidebar, ErrorBoundary + log IPC, xoá dev test S08; typecheck+build pass |
 | S19 | Đóng gói NSIS | [x] | 2026-12-19 | Bộ cài NSIS x64 123.598.700 byte (~117,9 MiB), cài/gỡ thật trên máy Phúc ALL PASS |
 | S20 | Nghiệm thu theo Acceptance Criteria | [ ] | 2026-12-19 | Nghiệm thu dở: 26 Đạt / 2 Chưa test / 2 bỏ qua (ACCEPTANCE.md), bản 1.0.1; chờ Phúc test tay mục 7, 14 |
+| S21 | Hiện profile của trình duyệt gốc + sửa ẩn danh Edge | [ ] | | Prompt: prompts/S21_profile_goc.md; quyết định REVIEW D16, D17 |
 
 ## Lệch spec đã chấp nhận
 _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
@@ -35,6 +36,7 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
 ## Lỗi đã biết / nợ kỹ thuật
 
+- (S14, thấy khi chuẩn bị S21) Edge: tick Ẩn danh nhưng mở cửa sổ thường, cookie vẫn lưu — REVIEW D17, sửa ở S21 bước 0.
 - ~~(S02) fontSize trong tailwind.config.js chưa kèm fontWeight: component tự thêm `font-semibold` cho text-xs / text-lg / text-xl / text-2xl theo UI_SPEC 2.3~~ — đã xử lý ở S06 (component ui tự thêm font-semibold; lát sau giữ quy ước này).
 - ~~(S02) `user-select: none` toàn cục: chữ mono người dùng cần copy (đường dẫn, PID, IP, host:port) phải thêm class `select-text`~~ — đã xử lý hết ở S18: rà mọi `font-mono` trong renderer, đường dẫn exe/dataDir (Settings), host:port (card/LaunchModal/danh sách proxy), version (Settings/StatusBar), InfoRow mono, toast title/message (PID/IP) đều `select-text`; Input mono là ô nhập nên `user-select: text` theo globals.css. Không còn nợ kỹ thuật nào chưa gạch.
 - ~~(S02) Focus ring toàn cục dùng box-shadow → thay bóng đổ riêng của phần tử khi focus~~ — đã xử lý ở S06: component tương tác dùng `focus-visible:ring-*` Tailwind (components/ui/focusRing.ts), ring cộng với var(--tw-shadow) nên Button primary không mất shadow-glow; đã kiểm tra dark + light.
