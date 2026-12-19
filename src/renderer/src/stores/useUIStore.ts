@@ -23,6 +23,7 @@ interface UIState {
   setActiveBrowser: (browser: BrowserId | null) => void
   setSearch: (search: string) => void
   setStatusFilter: (filter: StatusFilter) => void
+  clearFilters: () => void
   openModal: (type: Exclude<ModalType, 'none'>, payload?: unknown) => void
   closeModal: () => void
 }
@@ -89,6 +90,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   setActiveBrowser: (activeBrowser) => set({ activeBrowser }),
   setSearch: (search) => set({ search }),
   setStatusFilter: (statusFilter) => set({ statusFilter }),
+  clearFilters: () => set({ activeBrowser: null, search: '', statusFilter: 'all' }),
   openModal: (type, payload) => set({ modal: { type, payload } }),
   closeModal: () => set({ modal: { type: 'none' } })
 }))

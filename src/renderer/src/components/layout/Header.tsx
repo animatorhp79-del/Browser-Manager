@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { STRINGS } from '../../lib/strings'
 import { useBrowserStore } from '../../stores/useBrowserStore'
+import { useFilteredProfiles } from '../../stores/useProfileStore'
 import { useUIStore, type StatusFilter } from '../../stores/useUIStore'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
-/** Header main content (UI_SPEC 4.4). Số profile tạm 0 tới S10. */
+/** Header main content (UI_SPEC 4.4). Subtitle theo số profile đã lọc (S10). */
 export function Header(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const activeBrowser = useUIStore((state) => state.activeBrowser)
@@ -16,6 +17,7 @@ export function Header(): React.JSX.Element {
   const statusFilter = useUIStore((state) => state.statusFilter)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
   const openModal = useUIStore((state) => state.openModal)
+  const filteredCount = useFilteredProfiles().length
 
   // Giá trị gõ giữ ở state cục bộ, chỉ debounce khi đẩy vào store:
   // gõ tiếng Việt bằng Unikey/EVKey không bị khựng hay mất dấu.
@@ -48,7 +50,9 @@ export function Header(): React.JSX.Element {
           <h1 className="text-2xl font-semibold tracking-[-0.01em]">
             {activeName ?? STRINGS.header.allProfiles}
           </h1>
-          <p className="mt-1 text-base text-[var(--text-muted)]">{STRINGS.header.foundCount(0)}</p>
+          <p className="mt-1 text-base text-[var(--text-muted)]">
+            {STRINGS.header.foundCount(filteredCount)}
+          </p>
         </div>
         <Button
           leftIcon={<Plus className="h-4 w-4" />}

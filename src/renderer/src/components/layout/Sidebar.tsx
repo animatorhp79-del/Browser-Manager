@@ -7,6 +7,8 @@ import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
 import { confirm } from '../../stores/useConfirmStore'
 import { pushToast, useToastStore } from '../../stores/useToastStore'
+import { useProfileStore } from '../../stores/useProfileStore'
+import { useProxyStore } from '../../stores/useProxyStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
 import { Button } from '../ui/Button'
@@ -196,13 +198,15 @@ function DevTestSection(): React.JSX.Element {
   )
 }
 
-/** Sidebar 240px (UI_SPEC 4.3). Count profile/proxy tạm 0 tới S10/S13. */
+/** Sidebar 240px (UI_SPEC 4.3). Count profile thật theo browser (S10). */
 export function Sidebar(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const activeBrowser = useUIStore((state) => state.activeBrowser)
   const setActiveBrowser = useUIStore((state) => state.setActiveBrowser)
   const openModal = useUIStore((state) => state.openModal)
   const theme = useUIStore((state) => state.theme)
+  const profiles = useProfileStore((state) => state.profiles)
+  const proxyCount = useProxyStore((state) => state.proxies.length)
   const toggleTheme = useUIStore((state) => state.toggleTheme)
 
   // Thứ tự cố định Chrome → Edge → Cốc Cốc, không phụ thuộc thứ tự DB trả về.
@@ -220,7 +224,7 @@ export function Sidebar(): React.JSX.Element {
             onClick={() => setActiveBrowser(null)}
             icon={<Layers className="h-4 w-4" />}
             label={STRINGS.sidebar.all}
-            count={0}
+            count={profiles.length}
           />
           {ordered.map((browser) => (
             <SidebarItem
@@ -229,7 +233,7 @@ export function Sidebar(): React.JSX.Element {
               onClick={() => setActiveBrowser(browser.id)}
               icon={<BrowserIcon id={browser.id} size={18} />}
               label={browser.displayName}
-              count={0}
+              count={profiles.filter((profile) => profile.browserId === browser.id).length}
               warning={isBrowserMissing(browser)}
             />
           ))}
@@ -244,7 +248,7 @@ export function Sidebar(): React.JSX.Element {
             onClick={() => openModal('proxy')}
             icon={<Globe className="h-4 w-4" />}
             label={STRINGS.sidebar.manageProxy}
-            count={0}
+            count={proxyCount}
           />
         </div>
       </div>

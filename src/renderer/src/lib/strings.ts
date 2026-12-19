@@ -40,10 +40,64 @@ export const STRINGS = {
   },
   profile: {
     emptyTitle: 'Chưa có profile nào',
-    emptyDescription: 'Tạo profile đầu tiên để bắt đầu quản lý các tài khoản trình duyệt.',
-    createFirst: 'Tạo profile đầu tiên'
+    emptyDescription: 'Bắt đầu bằng cách tạo profile đầu tiên của bạn.',
+    createFirst: 'Tạo profile đầu tiên',
+    noMatchTitle: 'Không tìm thấy profile phù hợp',
+    noMatchDescription: 'Thử thay đổi từ khoá tìm kiếm hoặc bộ lọc trạng thái.',
+    clearFilter: 'Xoá bộ lọc',
+    open: 'Mở',
+    close: 'Đóng',
+    edit: 'Sửa profile',
+    delete: 'Xoá profile',
+    noProxy: 'Không dùng proxy',
+    noNotes: 'Chưa có ghi chú',
+    browserNotInstalled: 'Trình duyệt chưa được cài đặt',
+    browserNotInstalledOnMachine: (name: string): string =>
+      `${name} chưa được cài đặt trên máy tính`,
+    createTitle: 'Tạo profile mới',
+    editTitle: 'Sửa profile',
+    nameLabel: 'Tên profile',
+    namePlaceholder: 'VD: Marketing FB #1',
+    browserLabel: 'Trình duyệt',
+    browserLocked: 'Không thể đổi trình duyệt sau khi tạo',
+    proxyLabel: 'Proxy',
+    addProxy: '+ Thêm proxy mới',
+    proxyUnavailable: 'Quản lý proxy sẽ có ở bản cập nhật sau',
+    proxyMissing: 'Proxy không còn tồn tại',
+    notesLabel: 'Ghi chú',
+    notesPlaceholder: 'Thông tin thêm về profile này...',
+    optionsLabel: 'Tuỳ chọn mặc định',
+    incognitoTitle: 'Mở ở chế độ ẩn danh',
+    incognitoDesc: 'Mặc định khi mở profile này',
+    blockLocationTitle: 'Chặn truy cập vị trí',
+    blockLocationDesc: 'Chặn website đọc GPS',
+    createSubmit: 'Tạo profile',
+    saveSubmit: 'Lưu thay đổi',
+    createdToast: (name: string): string => `Đã tạo profile "${name}"`,
+    updatedToast: (name: string): string => `Đã cập nhật profile "${name}"`,
+    deleteTitle: (name: string): string => `Xoá profile "${name}"?`,
+    deleteMessage:
+      'Toàn bộ dữ liệu trình duyệt (cookie, lịch sử, đăng nhập) của profile này sẽ bị xoá vĩnh viễn.',
+    deleteConfirm: 'Xoá',
+    deletedToast: (name: string): string => `Đã xoá profile "${name}"`,
+    fieldErrors: {
+      name: 'Tên profile không được để trống và tối đa 80 ký tự.',
+      browserId: 'Trình duyệt không hợp lệ.',
+      notes: 'Ghi chú tối đa 500 ký tự.',
+      proxyId: 'Proxy không hợp lệ.',
+      incognitoDefault: 'Tuỳ chọn ẩn danh không hợp lệ.',
+      blockLocationDefault: 'Tuỳ chọn chặn vị trí không hợp lệ.'
+    } as Record<string, string>
   },
-  proxy: {},
+  browserNames: {
+    chrome: 'Google Chrome',
+    edge: 'Microsoft Edge',
+    coccoc: 'Cốc Cốc'
+  },
+  proxy: {
+    optionLabel: (name: string, host: string, port: number, type: string): string =>
+      `${name} — ${host}:${port} (${type.toUpperCase()})`
+  },
   launch: {},
   toast: {
     close: 'Đóng thông báo'

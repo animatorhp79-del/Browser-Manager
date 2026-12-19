@@ -1,16 +1,17 @@
 import { useEffect } from 'react'
-import { Layers, Plus } from 'lucide-react'
-import { STRINGS } from './lib/strings'
 import { Header } from './components/layout/Header'
 import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
 import { TitleBar } from './components/layout/TitleBar'
-import { Button } from './components/ui/Button'
+import { ProfileGrid } from './components/profile/ProfileGrid'
+import { ProfileModal } from './components/profile/ProfileModal'
 import { ConfirmHost } from './components/ui/ConfirmDialog'
-import { EmptyState } from './components/ui/EmptyState'
 import { ToastStack } from './components/ui/ToastStack'
 import { errorMessage } from './lib/errors'
 import { useBrowserStore } from './stores/useBrowserStore'
+import { useConfirmStore } from './stores/useConfirmStore'
+import { useProfileStore } from './stores/useProfileStore'
+import { useProxyStore } from './stores/useProxyStore'
 import { pushToast } from './stores/useToastStore'
 import { useUIStore } from './stores/useUIStore'
 
@@ -32,17 +33,34 @@ async function showStartupWarnings(): Promise<void> {
   }
 }
 
-/** Khung ứng dụng (UI_SPEC 4.1). Vùng content là EmptyState placeholder tới S10. */
+/** Khung ứng dụng (UI_SPEC 4.1) + lưới profile thật (S10). */
 function App(): React.JSX.Element {
   const loadBrowsers = useBrowserStore((state) => state.load)
+  const loadProfiles = useProfileStore((state) => state.load)
+  const loadProxies = useProxyStore((state) => state.load)
   const syncTheme = useUIStore((state) => state.syncTheme)
-  const openModal = useUIStore((state) => state.openModal)
 
   useEffect(() => {
     void loadBrowsers()
+    void loadProfiles()
+    void loadProxies()
     void syncTheme()
     void showStartupWarnings()
-  }, [loadBrowsers, syncTheme])
+  }, [loadBrowsers, loadProfiles, loadProxies, syncTheme])
+
+  // Ctrl+N mở tạo profile, chỉ khi không có modal/confirm nào đang mở.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!event.ctrlKey || event.altKey || event.metaKey) return
+      if (event.key.toLowerCase() !== 'n') return
+      if (useUIStore.getState().modal.type !== 'none') return
+      if (useConfirmStore.getState().open) return
+      event.preventDefault()
+      useUIStore.getState().openModal('profile-create')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-base)] font-sans text-base text-[var(--text-primary)]">
@@ -51,24 +69,13 @@ function App(): React.JSX.Element {
         <Sidebar />
         <main className="flex min-w-0 flex-1 flex-col">
           <Header />
-          <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-6">
-            <EmptyState
-              icon={<Layers />}
-              title={STRINGS.profile.emptyTitle}
-              description={STRINGS.profile.emptyDescription}
-              action={
-                <Button
-                  leftIcon={<Plus className="h-4 w-4" />}
-                  onClick={() => openModal('profile-create')}
-                >
-                  {STRINGS.profile.createFirst}
-                </Button>
-              }
-            />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-6">
+            <ProfileGrid />
           </div>
         </main>
       </div>
       <StatusBar />
+      <ProfileModal />
       <ToastStack />
       <ConfirmHost />
     </div>
