@@ -1,5 +1,6 @@
 import * as http from 'node:http'
 import * as https from 'node:https'
+import { domainToASCII } from 'node:url'
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import { fetch, ProxyAgent } from 'undici'
 import type { ProxyTestErrorCode, ProxyTestResult, ProxyType } from '@shared/types'
@@ -61,14 +62,12 @@ function sanitize(text: string, config: ProxyConfig): string {
   return out
 }
 
-function errorInfo(err: unknown): { codes: string[]; messages: string[]; names: string[] } {
+function errorInfo(err: unknown): { codes: string[]; messages: string[] } {
   const codes: string[] = []
   const messages: string[] = []
-  const names: string[] = []
   let current: unknown = err
   for (let depth = 0; depth < 6 && current !== null && current !== undefined; depth++) {
     if (current instanceof Error) {
-      names.push(current.name)
       if (current.message) messages.push(current.message)
       const code = (current as { code?: unknown }).code
       if (typeof code === 'string') codes.push(code)
@@ -78,31 +77,24 @@ function errorInfo(err: unknown): { codes: string[]; messages: string[]; names: 
       break
     }
   }
-  return { codes, messages, names }
+  return { codes, messages }
 }
 
 function classify(err: unknown, config: ProxyConfig, timedOut: boolean): ProxyTestErrorCode {
-  const { codes, messages, names } = errorInfo(err)
-  const text = messages.join(' ')
+  const { codes, messages } = errorInfo(err)
+  // Thư viện socks bọc lỗi gốc chỉ giữ lại message, mất code → dò mã trong cả chữ.
+  const text = [...codes, ...messages].join(' ')
   if (
     timedOut ||
-    names.includes('AbortError') ||
-    codes.some((c) =>
-      [
-        'ETIMEDOUT',
-        'UND_ERR_CONNECT_TIMEOUT',
-        'UND_ERR_HEADERS_TIMEOUT',
-        'UND_ERR_BODY_TIMEOUT',
-        'UND_ERR_ABORTED'
-      ].includes(c)
-    ) ||
-    /timed?\s?out/i.test(text)
+    // Không xét UND_ERR_ABORTED/AbortError: undici dùng chính mã đó khi proxy từ chối CONNECT (403, 407…).
+    /\bETIMEDOUT\b|\bUND_ERR_(?:CONNECT|HEADERS|BODY)_TIMEOUT\b|timed?\s?out/i.test(text)
   ) {
     return 'TIMEOUT'
   }
+  // Xét trước 407: "connect ECONNREFUSED 1.2.3.4:407" là cổng 407, không phải mã 407.
+  if (/\bECONNREFUSED\b/.test(text)) return 'REFUSED'
+  if (/\b(?:ENOTFOUND|EAI_AGAIN)\b/.test(text)) return 'NOT_FOUND'
   if (/\b407\b/.test(text)) return 'AUTH_FAILED'
-  if (codes.includes('ECONNREFUSED')) return 'REFUSED'
-  if (codes.includes('ENOTFOUND') || codes.includes('EAI_AGAIN')) return 'NOT_FOUND'
   if ((config.type === 'socks4' || config.type === 'socks5') && /auth/i.test(text)) {
     return 'SOCKS_AUTH_FAILED'
   }
@@ -121,6 +113,14 @@ interface RawResponse {
   latencyMs: number
 }
 
+/**
+ * Tên miền có dấu → punycode: URL socks*:// không tự đổi như http://, sẽ tra nhầm "t%C3%AAn…".
+ * Host không đổi được (hoặc IPv6 trong ngoặc) giữ nguyên.
+ */
+function asciiHost(config: ProxyConfig): string {
+  return config.host.startsWith('[') ? config.host : domainToASCII(config.host) || config.host
+}
+
 async function fetchViaHttpProxy(
   url: string,
   config: ProxyConfig,
@@ -131,7 +131,10 @@ async function fetchViaHttpProxy(
     ? 'Basic ' +
       Buffer.from(`${config.username}:${config.password ?? ''}`, 'utf8').toString('base64')
     : undefined
-  const agent = new ProxyAgent({ uri: `${config.type}://${config.host}:${config.port}`, token })
+  const agent = new ProxyAgent({
+    uri: `${config.type}://${asciiHost(config)}:${config.port}`,
+    token
+  })
   try {
     const res = await fetch(url, {
       dispatcher: agent,
@@ -181,9 +184,18 @@ function fetchViaSocksProxy(
         : '') +
       '@'
     : ''
-  const agent = new SocksProxyAgent(`${config.type}://${auth}${config.host}:${config.port}`)
+  // socks5h: để proxy tự tra tên miền, giống Chrome (socks5 thường tra DNS ngay trên máy này).
+  const scheme = config.type === 'socks5' ? 'socks5h' : 'socks4'
+  // Timeout mặc định của thư viện là 30s và nó không nghe signal → truyền đúng thời gian còn lại.
+  const agent = new SocksProxyAgent(`${scheme}://${auth}${asciiHost(config)}:${config.port}`, {
+    timeout: Math.max(1, TIMEOUT_MS - (Date.now() - startedAt))
+  })
   const get = url.startsWith('https:') ? https.get : http.get
   return new Promise<RawResponse>((resolve, reject) => {
+    // Đang bắt tay SOCKS thì abort không làm request báo lỗi ngay → tự kết thúc đúng hạn.
+    signal.addEventListener('abort', () => reject(new Error('Proxy test timed out')), {
+      once: true
+    })
     const req = get(
       url,
       {
@@ -351,14 +363,31 @@ function notesFor(config: ProxyConfig, hasPassword: boolean): string[] {
   return notes
 }
 
+function sameConnection(
+  a: proxiesRepo.ProxyRowInternal | null,
+  b: proxiesRepo.ProxyRowInternal | null
+): boolean {
+  return (
+    a !== null &&
+    b !== null &&
+    a.type === b.type &&
+    a.host === b.host &&
+    a.port === b.port &&
+    a.username === b.username &&
+    a.passwordEnc === b.passwordEnc
+  )
+}
+
 /**
  * Test proxy đã lưu. KHÔNG throw khi proxy lỗi — trả { ok:false, error }.
  * Chỉ throw AppError khi id sai kiểu (VALIDATION_ERROR) hoặc proxyId không
- * tồn tại (PROXY_NOT_FOUND). Kết quả lưu DB kể cả khi thất bại.
+ * tồn tại (PROXY_NOT_FOUND). Kết quả lưu DB kể cả khi thất bại,
+ * trừ khi kết nối đã bị sửa/xoá trong lúc đang test.
  */
 export async function testProxy(id: unknown): Promise<ProxyTestResult> {
   const proxyId = checkProxyId(id)
   const proxy = getProxyWithSecret(proxyId)
+  const before = proxiesRepo.get(proxyId)
   const config: ProxyConfig = {
     type: proxy.type,
     host: proxy.host,
@@ -368,7 +397,10 @@ export async function testProxy(id: unknown): Promise<ProxyTestResult> {
   }
   const result = await runTest(config, notesFor(config, proxy.hasPassword))
   try {
-    proxiesRepo.setTestResult(proxyId, result)
+    // Test mất tới 8s: trong lúc đó người dùng sửa kết nối thì kết quả này là của cấu hình CŨ, bỏ.
+    if (sameConnection(before, proxiesRepo.get(proxyId))) {
+      proxiesRepo.setTestResult(proxyId, result)
+    }
   } catch (err) {
     log.warn(`proxy test: không lưu được kết quả vào DB: ${detailOf(err, config)}`)
   }

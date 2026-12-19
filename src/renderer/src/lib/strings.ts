@@ -1,3 +1,5 @@
+import type { ProxyTestErrorCode } from '@shared/types'
+
 export const STRINGS = {
   app: {
     name: 'Browser Manager',
@@ -106,7 +108,7 @@ export const STRINGS = {
       SOCKS_AUTH_FAILED: 'Xác thực SOCKS thất bại',
       BAD_RESPONSE: 'Proxy trả về dữ liệu không hợp lệ',
       OTHER: 'Không thể kết nối proxy'
-    } as Record<string, string>
+    } satisfies Record<ProxyTestErrorCode, string>
   },
   launch: {},
   toast: {

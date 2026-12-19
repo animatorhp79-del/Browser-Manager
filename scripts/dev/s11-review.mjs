@@ -13,7 +13,7 @@ const ROOT = resolve(import.meta.dirname, '../..')
 const DIR = mkdtempSync(join(tmpdir(), 'bm-s11r-'))
 const DB = join(DIR, 'browser-manager.db')
 const PW = 'mật' + 'Khẩu@:/#% '
-const CDP = 9347
+const CDP = 9349
 const INSPECT = 9232
 
 let failures = 0

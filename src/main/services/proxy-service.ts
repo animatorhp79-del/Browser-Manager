@@ -29,8 +29,8 @@ export function checkProxyId(id: unknown): string {
  * password ''/null → undefined (giữ nguyên khi sửa, không có mật khẩu khi tạo).
  * KHÔNG tự lowercase type — validation đòi đúng giá trị trong PROXY_TYPES.
  * Không trim password (khoảng trắng có thể là một phần mật khẩu).
+ * Dùng chung cho create/update và testDraft (S12).
  */
-/** Dùng chung cho create/update và testDraft (S12) — cùng một cách chuẩn hoá. */
 export function normalizeProxyInput(input: unknown): unknown {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input
   const normalized: Record<string, unknown> = { ...(input as Record<string, unknown>) }
