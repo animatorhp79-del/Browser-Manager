@@ -1,107 +1,82 @@
-import { useState } from 'react'
-import { cn } from './lib/cn'
-import type { AppSettings } from '@shared/types'
+import { useCallback, useEffect, useState } from 'react'
+import type { BrowserInfo } from '@shared/types'
+import { STRINGS } from './lib/strings'
 
-const BG_TOKENS = ['--bg-base', '--bg-elevated', '--bg-surface', '--bg-hover', '--bg-active']
-const TEXT_TOKENS = ['--text-primary', '--text-secondary', '--text-muted']
-const SEMANTIC_TOKENS = ['--success', '--warning', '--danger', '--info']
-
+// Trang tạm S05: JSON kết quả browsers.list() + nút Kiểm tra lại + min/max/close.
+// Sẽ bị thay bằng App shell ở S07.
 function App(): React.JSX.Element {
-  const [theme, setTheme] = useState<AppSettings['theme']>('dark')
+  const [browsers, setBrowsers] = useState<BrowserInfo[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
 
-  const toggleTheme = (): void => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    if (next === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light')
-    } else {
-      document.documentElement.removeAttribute('data-theme')
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      setBrowsers(await window.api.browsers.list())
+      setError(null)
+    } catch (err) {
+      setError(JSON.stringify(err))
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const unsubscribe = window.api.on('browsers:updated', (list) => {
+      setBrowsers(list)
+    })
+    return unsubscribe
+  }, [load])
+
+  const checkAgain = async (): Promise<void> => {
+    setChecking(true)
+    try {
+      setBrowsers(await window.api.browsers.detect())
+      setError(null)
+    } catch (err) {
+      setError(JSON.stringify(err))
+    } finally {
+      setChecking(false)
     }
   }
 
+  const buttonClass =
+    'rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+
   return (
     <div className="flex min-h-screen flex-col gap-6 bg-[var(--bg-base)] p-8 font-sans text-base text-[var(--text-primary)]">
-      <h1 className="text-2xl font-semibold tracking-[-0.01em]">Browser Manager — Token Preview</h1>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-          Background
-        </h2>
-        <div className="flex gap-3">
-          {BG_TOKENS.map((token) => (
-            <div key={token} className="flex flex-col gap-1">
-              <div
-                className={cn(
-                  'h-16 w-24 rounded-lg border border-[var(--border-default)]',
-                  token === '--bg-base' && 'bg-[var(--bg-base)]',
-                  token === '--bg-elevated' && 'bg-[var(--bg-elevated)]',
-                  token === '--bg-surface' && 'bg-[var(--bg-surface)]',
-                  token === '--bg-hover' && 'bg-[var(--bg-hover)]',
-                  token === '--bg-active' && 'bg-[var(--bg-active)]'
-                )}
-              />
-              <span className="font-mono text-sm text-[var(--text-muted)]">{token}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-          Text
-        </h2>
-        {TEXT_TOKENS.map((token) => (
-          <p
-            key={token}
-            className={cn(
-              'text-md',
-              token === '--text-primary' && 'text-[var(--text-primary)]',
-              token === '--text-secondary' && 'text-[var(--text-secondary)]',
-              token === '--text-muted' && 'text-[var(--text-muted)]'
-            )}
-          >
-            {token} — Quản lý profile trình duyệt
-          </p>
-        ))}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--text-secondary)]">
-          Semantic
-        </h2>
-        <div className="flex gap-3">
-          {SEMANTIC_TOKENS.map((token) => (
-            <div key={token} className="flex flex-col gap-1">
-              <div
-                className={cn(
-                  'h-16 w-24 rounded-lg',
-                  token === '--success' && 'bg-[var(--success)]',
-                  token === '--warning' && 'bg-[var(--warning)]',
-                  token === '--danger' && 'bg-[var(--danger)]',
-                  token === '--info' && 'bg-[var(--info)]'
-                )}
-              />
-              <span className="font-mono text-sm text-[var(--text-muted)]">{token}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <h1 className="text-2xl font-semibold tracking-[-0.01em]">{STRINGS.app.detectorTitle}</h1>
 
       <div className="flex gap-3">
-        <button
-          type="button"
-          className="rounded-md bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] px-4 py-2 font-medium text-white"
-        >
-          Nút gradient
+        <button type="button" className={buttonClass} onClick={() => void checkAgain()}>
+          {checking ? STRINGS.app.checking : STRINGS.app.checkAgain}
         </button>
         <button
           type="button"
-          onClick={toggleTheme}
-          className="rounded-md border border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          className={buttonClass}
+          onClick={() => void window.api.window.minimize()}
         >
-          Đổi theme: {theme === 'dark' ? 'Light' : 'Dark'}
+          {STRINGS.app.minimize}
+        </button>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={() => void window.api.window.toggleMaximize()}
+        >
+          {STRINGS.app.toggleMaximize}
+        </button>
+        <button type="button" className={buttonClass} onClick={() => void window.api.window.close()}>
+          {STRINGS.app.close}
         </button>
       </div>
+
+      {error !== null && (
+        <pre className="select-text whitespace-pre-wrap rounded-lg border border-[var(--danger)] bg-[var(--bg-elevated)] p-4 font-mono text-sm text-[var(--danger)]">
+          {error}
+        </pre>
+      )}
+
+      <pre className="select-text whitespace-pre-wrap rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4 font-mono text-sm text-[var(--text-primary)]">
+        {browsers === null ? '...' : JSON.stringify(browsers, null, 2)}
+      </pre>
     </div>
   )
 }

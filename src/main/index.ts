@@ -4,14 +4,18 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import type { AppSettings } from '@shared/types'
 import { openDb } from './db'
+import { attachWindowEvents, registerIpc } from './ipc'
+import { detectBrowsers } from './services/browser-detector'
 import * as log from './utils/log'
 
 // Kiểm chứng alias @shared ở main (S03); settings thật đọc từ DB ở S17.
 const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
 
+let mainWindow: BrowserWindow | null = null
+
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     frame: false,
     width: 1280,
     height: 800,
@@ -29,8 +33,14 @@ function createWindow(): void {
     }
   })
 
+  attachWindowEvents(mainWindow)
+
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    mainWindow?.show()
+  })
+
+  mainWindow.on('closed', () => {
+    mainWindow = null
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -62,10 +72,22 @@ app.whenReady().then(() => {
   })
 
 
+  let dbReady = false
   try {
     openDb()
+    dbReady = true
   } catch (err) {
     log.error('Không mở được DB:', err)
+  }
+
+  // Đăng ký IPC đúng 1 lần (AGENTS 4b.8), không đặt trong createWindow.
+  registerIpc(() => mainWindow)
+
+  // Detect trình duyệt sau migrate, song song với hiển thị — không chặn cửa sổ.
+  if (dbReady) {
+    detectBrowsers().catch((err: unknown) => {
+      log.error('[detector] Lỗi khi khởi động:', err)
+    })
   }
 
   createWindow()

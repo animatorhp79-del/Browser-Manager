@@ -2,6 +2,7 @@ import { AppError } from './errors'
 import {
   BROWSER_IDS,
   PROXY_TYPES,
+  type AppSettings,
   type CreateProfileInput,
   type ProxyInput,
   type UpdateProfileInput
@@ -85,4 +86,14 @@ export function validateProxyInput(input: unknown): asserts input is ProxyInput 
   if (input.username !== undefined) checkNullableString(input.username, 'username')
   if (input.password !== undefined) checkNullableString(input.password, 'password')
   if (input.clearPassword !== undefined) checkBoolean(input.clearPassword, 'clearPassword')
+}
+
+/** Patch settings (S05): chỉ nhận key đã biết; theme ∈ 'dark'|'light'. */
+export function validateSettingsPatch(input: unknown): Partial<AppSettings> {
+  if (!isRecord(input)) fail('settings')
+  for (const key of Object.keys(input)) {
+    if (key !== 'theme') fail(key)
+  }
+  if (input.theme !== undefined) checkOneOf(input.theme, ['dark', 'light'], 'theme')
+  return input as Partial<AppSettings>
 }
