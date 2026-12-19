@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { domainToASCII } from 'node:url'
 import { AppError } from '@shared/errors'
 import { FORWARDER_SWITCH } from '@shared/process-scan'
+import { privateSwitch } from '@shared/private-switch'
+import type { BrowserId } from '@shared/types'
 import { validateLaunchOptions } from '@shared/validation'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import * as profilesRepo from '../db/repos/profiles.repo'
@@ -35,6 +37,7 @@ function asciiHost(host: string): string {
 }
 
 function buildArgs(
+  browserId: BrowserId,
   userDataDir: string,
   incognito: boolean,
   /** Giá trị --proxy-server (proxy thẳng hoặc 127.0.0.1:<forwarder>), null = không proxy. */
@@ -49,7 +52,7 @@ function buildArgs(
     '--no-default-browser-check',
     '--disable-features=ChromeWhatsNewUI'
   ]
-  if (incognito) args.push('--incognito')
+  if (incognito) args.push(privateSwitch(browserId))
   if (proxyServer !== null) {
     args.push(
       `--proxy-server=${proxyServer}`,
@@ -190,7 +193,7 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
       proxyServer = `${proxy.type}://${asciiHost(proxy.host)}:${proxy.port}`
     }
 
-    const args = buildArgs(profile.userDataDir, opts.incognito, proxyServer)
+    const args = buildArgs(profile.browserId, profile.userDataDir, opts.incognito, proxyServer)
     // Để lần mở app sau biết browser này đang trỏ vào forwarder đã mất (C6).
     if (forwarderStarted) args.push(FORWARDER_SWITCH)
     let child: ChildProcess
