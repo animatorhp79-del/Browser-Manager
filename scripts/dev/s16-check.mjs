@@ -531,7 +531,7 @@ async function phase1() {
   const cmd1 = await chromeCommandLine(pid1)
   const fwd1 = forwarderPortOf(cmd1)
   check('args --proxy-server=http://127.0.0.1:<forwarder>', Boolean(fwd1), cmd1.slice(0, 300))
-  check('args bypass loopback + WebRTC D13', cmd1.includes('--proxy-bypass-list=<-loopback>') && cmd1.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'))
+  check('args bypass loopback + WebRTC D13', cmd1.includes('--proxy-bypass-list=<-loopback>') && cmd1.includes('--webrtc-ip-handling-policy=disable_non_proxied_udp'))
   check('args không chứa mật khẩu/username upstream', !cmd1.includes(PASS1) && !cmd1.includes('user1@'))
   const viaFwd = await requestViaForwarder(fwd1, `http://127.0.0.1:${ports.marker}/manual1`)
   check('request qua forwarder tới marker', viaFwd.status === 200 && viaFwd.body.includes('manual1'), JSON.stringify(viaFwd))

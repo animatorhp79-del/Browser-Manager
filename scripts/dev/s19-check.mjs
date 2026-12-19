@@ -1,7 +1,7 @@
 // Kiểm tra bản ĐÓNG GÓI (exe đã cài) qua CDP với --user-data-dir tạm.
 // node scripts/dev/s19-check.mjs <exePath> <dataDir> [shotPath]
 import { spawn, execFile } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Server } from 'proxy-chain'
 
@@ -82,7 +82,8 @@ try {
 
   const info = await evaluate(`window.api.app.getAppInfo()`)
   check('bản đóng gói isDev=false', info?.isDev === false, JSON.stringify(info))
-  check('version 1.0.0', info?.version === '1.0.0')
+  const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8'))
+  check(`version ${version}`, info?.version === version)
   const browsers = await evaluate(`window.api.browsers.list()`)
   const chrome = browsers.find((b) => b.id === 'chrome')
   check('Chrome được phát hiện đã cài', chrome?.installed === true, chrome?.exePath ?? '')

@@ -329,7 +329,7 @@ try {
     'proxy: --proxy-server + bypass loopback + WebRTC policy (D13)',
     cmdProxy.includes(`--proxy-server=http://127.0.0.1:${proxyPort}`) &&
       cmdProxy.includes('--proxy-bypass-list=<-loopback>') &&
-      cmdProxy.includes('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'),
+      cmdProxy.includes('--webrtc-ip-handling-policy=disable_non_proxied_udp'),
     cmdProxy.slice(0, 260)
   )
   // Lần mở đầu tiên Chrome có thể bỏ qua startup_urls; đóng rồi mở lại thì

@@ -54,8 +54,9 @@ function buildArgs(
     args.push(
       `--proxy-server=${proxyServer}`,
       '--proxy-bypass-list=<-loopback>',
-      // REVIEW D13: chống lộ IP thật qua WebRTC khi dùng proxy.
-      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'
+      // REVIEW D13: chống lộ IP thật qua WebRTC khi dùng proxy. Tên có tiền tố
+      // --force- bị Chrome/Edge/Cốc Cốc bỏ qua (đo ở S20).
+      '--webrtc-ip-handling-policy=disable_non_proxied_udp'
     )
   }
   return args

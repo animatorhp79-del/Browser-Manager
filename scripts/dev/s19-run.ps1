@@ -5,7 +5,8 @@ param([string]$ShotDir = '')
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Resolve-Path "$PSScriptRoot\..\.."
-$setup = Join-Path $root 'release\1.0.0\browser-profile-manager-1.0.0-setup.exe'
+$ver = (Get-Content (Join-Path $root 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+$setup = Join-Path $root "release\$ver\browser-profile-manager-$ver-setup.exe"
 # May da cai ban that thi bo cai se go mat ban do (cung appId) -> dung.
 $real = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
   Where-Object { $_.DisplayName -like 'Browser Manager*' }

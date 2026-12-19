@@ -60,7 +60,7 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 - **D10 — Theme không nháy:** CSP hiện có (`script-src 'self'`) chặn script inline nên cách "script inline đọc localStorage" của prompt S07 cũ không chạy. Chốt: main đọc theme từ DB trước khi tạo cửa sổ → `backgroundColor` đúng theme + truyền `--bm-theme=<theme>` qua `webPreferences.additionalArguments`; preload expose `window.api.initialTheme` (đồng bộ); `main.tsx` set `data-theme` trước khi render.
 - **D11 — ID:** dùng `crypto.randomUUID()` (có sẵn trong Node) thay thư viện `uuid` (uuid@14 chỉ có ESM, main build ra CommonJS). Gỡ `uuid` khỏi dependencies ở S09.
 - **D12 — Kết quả test proxy:** `ProxyTestResult.error` là **mã** (`REFUSED` | `TIMEOUT` | `AUTH_FAILED` | `NOT_FOUND` | `SOCKS_AUTH_FAILED` | `BAD_RESPONSE` | `OTHER`) + `detail?: string` (thông báo gốc, để log/tooltip). Renderer map mã sang tiếng Việt (AGENTS 4b.4).
-- **D13 — Chống lộ IP thật qua WebRTC khi dùng proxy:** profile có proxy → thêm `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`. Không có proxy → không thêm.
+- **D13 — Chống lộ IP thật qua WebRTC khi dùng proxy:** profile có proxy → thêm `--webrtc-ip-handling-policy=disable_non_proxied_udp` (sửa ở S20: tên cũ `--force-webrtc-…` bị Chrome/Edge/Cốc Cốc bỏ qua, IP thật vẫn lộ). Không có proxy → không thêm.
 - **D14 — Tránh hộp thoại "Khôi phục trang" sau khi đóng cưỡng bức (`/F`):** trước mỗi lần launch, merge Preferences `profile.exit_type = "Normal"`, `profile.exited_cleanly = true`.
 - **D15 — Double-click title bar:** vùng `-webkit-app-region: drag` trên Windows tự xử lý double-click = maximize/restore. KHÔNG tự gắn `onDoubleClick` (sẽ bật/tắt 2 lần).
 
