@@ -1,7 +1,7 @@
 {
   "name": "browser-profile-manager",
   "version": "1.0.0",
-  "description": "Browser Manager - quan ly profile trinh duyet",
+  "description": "Browser Manager - quản lý profile trình duyệt",
   "main": "./out/main/index.js",
   "scripts": {
     "format": "prettier --write .",
@@ -14,9 +14,8 @@
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux"
+    "dist": "npm run build && electron-builder --win --x64",
+    "icon": "node scripts/make-icon.mjs"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
@@ -47,13 +46,16 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
+    "png-to-ico": "^3.0.2",
     "postcss": "^8.5.35",
     "prettier": "^3.9.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "3.4",
     "typescript": "^5.9.3",
     "vite": "^8.3.4"
   },
-  "productName": "Browser Manager"
+  "productName": "Browser Manager",
+  "author": "Browser Manager"
 }

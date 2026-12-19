@@ -1,7 +1,6 @@
-import { app, dialog, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell, BrowserWindow, Menu } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
 import type { Theme } from '@shared/types'
 import { openDb } from './db'
 import { attachWindowEvents, registerIpc } from './ipc'
@@ -74,12 +73,13 @@ function createWindow(theme: Theme): void {
     backgroundColor: theme === 'dark' ? '#0B0D12' : '#F7F8FB',
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Bản đóng gói tắt DevTools (S19): F12 không mở được.
+      devTools: !app.isPackaged,
       // Preload đọc --bm-theme để expose initialTheme đồng bộ (REVIEW D10).
       additionalArguments: [`--bm-theme=${theme}`]
     }
@@ -184,6 +184,9 @@ if (!gotSingleInstanceLock) {
   app.whenReady().then(() => {
     // Set app user model id for windows
     electronApp.setAppUserModelId('com.browsermanager.app')
+
+    // Bản đóng gói không có menu mặc định của Electron (S19).
+    if (app.isPackaged) Menu.setApplicationMenu(null)
 
     // Default open or close DevTools by F12 in development
     // and ignore CommandOrControl + R in production.

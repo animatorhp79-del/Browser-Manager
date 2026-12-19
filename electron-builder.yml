@@ -2,42 +2,36 @@ appId: com.browsermanager.app
 productName: Browser Manager
 directories:
   buildResources: build
+  output: release/${version}
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/**
+  - package.json
+  # Renderer đã bundle react/framer-motion/lucide/zustand vào out/renderer,
+  # main chỉ require @electron-toolkit/utils, better-sqlite3, proxy-chain,
+  # socks-proxy-agent, undici (kiểm tra require trong out/main/index.js).
+  - '!node_modules/{react,react-dom,framer-motion,lucide-react,zustand,clsx,tailwind-merge}/**'
+  # better-sqlite3: chỉ cần prebuild win32-x64, bỏ mã nguồn sqlite + nền tảng khác.
+  - '!node_modules/better-sqlite3/deps/**'
+  - '!node_modules/better-sqlite3/prebuilds/{darwin-arm64,darwin-x64,linux-arm64,linux-x64,linuxmusl-arm64,linuxmusl-x64,win32-arm64}.node'
+asar: true
 asarUnpack:
-  - resources/**
+  - '**/*.node'
+npmRebuild: false
 win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
   executableName: Browser Manager
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
-mac:
-  entitlementsInherit: build/entitlements.mac.plist
-  extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
-dmg:
-  artifactName: ${name}-${version}.${ext}
-linux:
-  target:
-    - AppImage
-    - snap
-    - deb
-  maintainer: electronjs.org
-  category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
-npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Browser Manager
+  uninstallDisplayName: Browser Manager
+  installerLanguages:
+    - vi_VN
+  deleteAppDataOnUninstall: false
