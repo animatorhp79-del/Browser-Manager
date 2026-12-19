@@ -11,6 +11,8 @@ import { useUIStore } from './useUIStore'
 interface NativeProfileState {
   profiles: NativeProfile[]
   unreadable: BrowserId[]
+  /** true sau lượt nạp đầu (kể cả lỗi): trước đó chưa được kết luận "chưa có profile nào". */
+  loaded: boolean
   load: () => Promise<void>
   /** Mở profile gốc; thành công toast + true, lỗi toastError + false (modal giữ nguyên). */
   launch: (profile: NativeProfile, browserName: string, incognito: boolean) => Promise<boolean>
@@ -35,6 +37,7 @@ function isValidationError(err: unknown): boolean {
 export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
   profiles: [],
   unreadable: [],
+  loaded: false,
 
   load: async () => {
     if (loadInFlight) return
@@ -58,6 +61,7 @@ export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
       console.error('[native] Không đọc được profile gốc:', err)
     } finally {
       loadInFlight = false
+      if (!get().loaded) set({ loaded: true })
     }
   },
 

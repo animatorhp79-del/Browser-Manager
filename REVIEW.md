@@ -122,6 +122,8 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 |---|---|
 | `DIR_PERMISSION_DENIED` | "Không truy cập được thư mục. Hãy đóng chương trình đang dùng thư mục này rồi thử lại." *(ghi đè câu ở SPEC §9: nguyên nhân thường là file đang được chương trình khác mở, quyền Administrator không giúp được)* |
 | `PROFILE_NOT_FOUND` | "Không tìm thấy profile." |
+| `NATIVE_PROFILE_NOT_FOUND` | "Không tìm thấy profile này trong trình duyệt. Có thể nó đã bị xoá." (S21) |
+| `NATIVE_LIST_UNREADABLE` | "Không đọc được danh sách profile của trình duyệt. Hãy thử lại sau." (thêm ở review S21) |
 | `PROFILE_CLOSE_FAILED` | "Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó." (thêm ở review S15) |
 | `PROXY_NOT_FOUND` | "Không tìm thấy proxy." |
 | `VALIDATION_ERROR` | "Dữ liệu không hợp lệ: {field}" |

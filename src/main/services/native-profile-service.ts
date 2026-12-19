@@ -13,6 +13,7 @@ import {
 import { validateNativeLaunchOptions, validateNativeNotesInput } from '@shared/validation'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import * as nativeProfilesRepo from '../db/repos/native-profiles.repo'
+import { errorCode } from '../utils/fs'
 import * as log from '../utils/log'
 import { spawnBrowser } from './browser-launcher'
 
@@ -38,6 +39,9 @@ function nativeRootDir(browserId: BrowserId): string | null {
   if (!localAppData) return null
   return join(localAppData, ...NATIVE_ROOT_PARTS[browserId])
 }
+
+/** Lỗi đọc lần trước theo trình duyệt: chỉ ghi log khi lỗi mới hoặc đổi mã. */
+const lastReadError = new Map<BrowserId, string>()
 
 interface BrowserNativeRead {
   entries: NativeProfileEntry[]
@@ -70,6 +74,7 @@ async function readBrowserNative(browserId: BrowserId): Promise<BrowserNativeRea
           return false
         }
       })
+      lastReadError.delete(browserId)
       return { entries, unreadable: false }
     } catch (err) {
       lastError = err
@@ -77,25 +82,42 @@ async function readBrowserNative(browserId: BrowserId): Promise<BrowserNativeRea
     }
   }
   // Chỉ ghi mã lỗi, không ghi nội dung file (có thể chứa email tài khoản).
-  const code =
-    typeof lastError === 'object' && lastError !== null && 'code' in lastError
-      ? String((lastError as { code?: unknown }).code)
-      : 'parse'
-  log.warn(`[native] Không đọc được Local State của ${browserId} (lỗi: ${code})`)
+  const code = errorCode(lastError) ?? 'parse'
+  if (lastReadError.get(browserId) !== code) {
+    lastReadError.set(browserId, code)
+    log.warn(`[native] Không đọc được Local State của ${browserId} (lỗi: ${code})`)
+  }
   return { entries: [], unreadable: true }
 }
 
+/**
+ * Profile phải còn trong Local State vừa đọc. Không đọc được file thì KHÔNG kết luận
+ * "đã bị xoá": báo mã riêng để người dùng biết thử lại.
+ */
+async function assertNativeExists(browserId: BrowserId, dirName: string): Promise<void> {
+  const read = await readBrowserNative(browserId)
+  if (read.unreadable) throw new AppError('NATIVE_LIST_UNREADABLE')
+  if (!read.entries.some((entry) => entry.dirName === dirName)) {
+    throw new AppError('NATIVE_PROFILE_NOT_FOUND')
+  }
+}
+
+// Renderer nạp lại mỗi lần focus: chỉ ghi log khi kết quả đổi, không thì app.log đầy dòng trùng.
+let lastListLog = ''
+
 /** Danh sách profile gốc cả 3 trình duyệt, kèm ghi chú/lần mở cuối từ DB app. */
 export async function listNativeProfiles(): Promise<NativeProfileList> {
-  const metaByKey = new Map(
-    nativeProfilesRepo.list().map((meta) => [`${meta.browserId}:${meta.dirName}`, meta])
-  )
   const profiles: NativeProfile[] = []
   const unreadable: BrowserId[] = []
   const counts: string[] = []
+  const reads = await Promise.all(BROWSER_IDS.map(readBrowserNative))
+  // Đọc DB SAU khi đọc xong file: ghi chú vừa lưu trong lúc chờ không bị danh sách cũ đè lên.
+  const metaByKey = new Map(
+    nativeProfilesRepo.list().map((meta) => [`${meta.browserId}:${meta.dirName}`, meta])
+  )
   // Thứ tự cố định Chrome → Edge → Cốc Cốc; trong mỗi loại parseLocalState đã sắp.
-  for (const browserId of BROWSER_IDS) {
-    const read = await readBrowserNative(browserId)
+  for (const [index, browserId] of BROWSER_IDS.entries()) {
+    const read = reads[index]
     if (read.unreadable) unreadable.push(browserId)
     counts.push(`${browserId}=${read.entries.length}`)
     for (const entry of read.entries) {
@@ -109,17 +131,18 @@ export async function listNativeProfiles(): Promise<NativeProfileList> {
       })
     }
   }
-  log.info(`[native] Profile gốc: ${counts.join(' ')} unreadable=${unreadable.length}`)
+  const summary = `${counts.join(' ')} không đọc được=${unreadable.join(',') || 'không'}`
+  if (summary !== lastListLog) {
+    lastListLog = summary
+    log.info(`[native] Profile gốc: ${summary}`)
+  }
   return { profiles, unreadable }
 }
 
 /** Sửa ghi chú profile gốc; profile phải còn tồn tại trong Local State. */
 export async function updateNativeNotes(input: unknown): Promise<void> {
   const { browserId, dirName, notes } = validateNativeNotesInput(input)
-  const read = await readBrowserNative(browserId)
-  if (!read.entries.some((entry) => entry.dirName === dirName)) {
-    throw new AppError('NATIVE_PROFILE_NOT_FOUND')
-  }
+  await assertNativeExists(browserId, dirName)
   nativeProfilesRepo.upsertNotes(browserId, dirName, notes)
 }
 
@@ -142,10 +165,7 @@ export async function launchNativeProfile(input: unknown): Promise<{ pid: number
   }
   launchingNative.add(key)
   try {
-    const read = await readBrowserNative(opts.browserId)
-    if (!read.entries.some((entry) => entry.dirName === opts.dirName)) {
-      throw new AppError('NATIVE_PROFILE_NOT_FOUND')
-    }
+    await assertNativeExists(opts.browserId, opts.dirName)
     const browser = browsersRepo.get(opts.browserId)
     if (!browser || !browser.installed || !browser.exePath || !existsSync(browser.exePath)) {
       throw new AppError('BROWSER_NOT_INSTALLED', {

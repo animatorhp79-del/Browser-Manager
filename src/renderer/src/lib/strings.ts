@@ -311,6 +311,7 @@ export const STRINGS = {
       PROFILE_NOT_FOUND: 'Không tìm thấy profile.',
       NATIVE_PROFILE_NOT_FOUND:
         'Không tìm thấy profile này trong trình duyệt. Có thể nó đã bị xoá.',
+      NATIVE_LIST_UNREADABLE: 'Không đọc được danh sách profile của trình duyệt. Hãy thử lại sau.',
       PROFILE_CLOSE_FAILED: 'Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó.',
       PROXY_NOT_FOUND: 'Không tìm thấy proxy.',
       VALIDATION_ERROR: 'Dữ liệu không hợp lệ: {field}',

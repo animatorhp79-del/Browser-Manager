@@ -50,6 +50,7 @@ export function ProfileGrid(): React.JSX.Element {
   const remove = useProfileStore((state) => state.remove)
   const filtered = useFilteredProfiles()
   const nativeProfiles = useNativeProfileStore((state) => state.profiles)
+  const nativeLoaded = useNativeProfileStore((state) => state.loaded)
   const filteredNative = useFilteredNativeProfiles()
   const browsers = useBrowserStore((state) => state.browsers)
   const proxies = useProxyStore((state) => state.proxies)
@@ -90,7 +91,8 @@ export function ProfileGrid(): React.JSX.Element {
     [remove]
   )
 
-  if (loading && profiles.length === 0 && nativeProfiles.length === 0) {
+  // Chờ cả 2 nguồn: profile gốc đọc xong sau thì không nháy "Chưa có profile nào".
+  if ((loading || !nativeLoaded) && profiles.length === 0 && nativeProfiles.length === 0) {
     return (
       <div className={GRID_CLASS} aria-busy="true">
         {Array.from({ length: 6 }, (_, index) => (

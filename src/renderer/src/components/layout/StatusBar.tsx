@@ -11,6 +11,8 @@ import { FOCUS_RING } from '../ui/focusRing'
 export function StatusBar(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
+  const sourceFilter = useUIStore((state) => state.sourceFilter)
+  const setSourceFilter = useUIStore((state) => state.setSourceFilter)
   const openModal = useUIStore((state) => state.openModal)
   const statuses = useProfileStore((state) => state.statuses)
   const runningCount = Object.values(statuses).filter((status) => status.running).length
@@ -44,7 +46,11 @@ export function StatusBar(): React.JSX.Element {
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          onClick={() => setStatusFilter('running')}
+          onClick={() => {
+            // Đang xem nguồn "Trình duyệt gốc" thì lọc trạng thái bị khoá → bỏ lọc nguồn trước.
+            if (sourceFilter === 'native') setSourceFilter('all')
+            setStatusFilter('running')
+          }}
           className={cn(
             'flex shrink-0 items-center gap-1.5 rounded-sm px-1 py-0.5 transition-colors duration-150 hover:text-[var(--text-primary)]',
             FOCUS_RING
