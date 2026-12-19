@@ -17,11 +17,15 @@ hoặc không có mật khẩu), mở ẩn danh, chặn vị trí và theo dõi 
 2. Bản cài chưa được ký số (code signing) nên Windows SmartScreen có thể hiện
    cảnh báo "Windows protected your PC" / "Unknown publisher". Bấm
    **More info** → **Run anyway** để tiếp tục cài.
-3. Chọn thư mục cài (mặc định cài cho người dùng hiện tại, không cần quyền
-   Administrator) và bấm Install. Xong sẽ có lối tắt "Browser Manager" trên
+3. Trang đầu của bộ cài là tiếng Anh: giữ **Only for me** (chỉ cài cho tài khoản
+   hiện tại) rồi bấm **Tiến**.
+4. Chọn thư mục cài (mặc định cài cho người dùng hiện tại, không cần quyền
+   Administrator) rồi bấm nút cài đặt. Xong sẽ có lối tắt "Browser Manager" trên
    màn hình nền.
 
-Cài bản mới đè lên bản cũ giữ nguyên toàn bộ profile và proxy đã lưu. Gỡ cài
+Cài bản mới đè lên bản cũ giữ nguyên toàn bộ profile và proxy đã lưu. Nếu app
+đang mở, bộ cài sẽ đóng app; trình duyệt đang mở vẫn chạy tiếp, riêng profile
+dùng proxy có mật khẩu sẽ mất kết nối proxy, cần đóng và mở lại. Gỡ cài
 đặt cũng **không** xoá dữ liệu profile.
 
 ## Nơi lưu dữ liệu

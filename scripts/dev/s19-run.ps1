@@ -6,6 +6,10 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $setup = Join-Path $root 'release\1.0.0\browser-profile-manager-1.0.0-setup.exe'
+# May da cai ban that thi bo cai se go mat ban do (cung appId) -> dung.
+$real = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+  Where-Object { $_.DisplayName -like 'Browser Manager*' }
+if ($real) { Write-Host 'DUNG: may dang cai Browser Manager that, khong chay tiep.'; exit 2 }
 $tmp = Join-Path $env:TEMP ("bm-s19-" + [guid]::NewGuid())
 $installDir = Join-Path $tmp 'install'
 $dataDir = Join-Path $tmp 'dữ liệu Phúc'

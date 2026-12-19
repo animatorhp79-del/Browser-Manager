@@ -9,9 +9,13 @@ files:
   # Renderer đã bundle react/framer-motion/lucide/zustand vào out/renderer,
   # main chỉ require @electron-toolkit/utils, better-sqlite3, proxy-chain,
   # socks-proxy-agent, undici (kiểm tra require trong out/main/index.js).
-  - '!node_modules/{react,react-dom,framer-motion,lucide-react,zustand,clsx,tailwind-merge}/**'
-  # better-sqlite3: chỉ cần prebuild win32-x64, bỏ mã nguồn sqlite + nền tảng khác.
-  - '!node_modules/better-sqlite3/deps/**'
+  - '!node_modules/{react,react-dom,framer-motion,motion-dom,motion-utils,lucide-react,zustand,clsx,tailwind-merge}/**'
+  # better-sqlite3: chỉ cần lib + prebuild win32-x64. build/ là rác do postinstall
+  # sinh ra (có đường dẫn máy dev), src/deps là mã C++, không dùng khi chạy.
+  - '!node_modules/better-sqlite3/{build,src,deps}/**'
+  - '!node_modules/better-sqlite3/binding.gyp'
+  - '!node_modules/node-addon-api/**'
+  - '!**/*.{map,d.ts,d.mts,d.cts}'
   - '!node_modules/better-sqlite3/prebuilds/{darwin-arm64,darwin-x64,linux-arm64,linux-x64,linuxmusl-arm64,linuxmusl-x64,win32-arm64}.node'
 asar: true
 asarUnpack:
