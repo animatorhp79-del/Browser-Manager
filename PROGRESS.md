@@ -43,6 +43,14 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
 
+### S21 bổ sung 2 — nút Đóng cho profile gốc — 2026-12-20
+- Đã làm: profile gốc đang mở thì nút Mở thành nút Đóng như profile App; chỉ đóng cửa sổ của đúng profile đó (REVIEW D20). Trạng thái đọc từ cửa sổ thật nên thay cho cách đọc `Local State` ở mục dưới: hết trễ ~10 giây, thấy cả cửa sổ ẩn danh.
+- File chính: src/main/services/native-windows.ts (mới: C# nhúng trong PowerShell), process-scanner.ts, native-profile-service.ts, src/shared/{process-scan,native-profiles,validation,ipc}.ts, useNativeProfileStore.ts, NativeProfileCard.tsx.
+- Cách kiểm tra: `node scripts/dev/s21-status.mjs` (3 trình duyệt thật trên thư mục gốc GIẢ: mở/đóng từ app, ẩn danh, trang hỏi trước khi đóng, sai dữ liệu). s21-check, s21-review, s15-review đạt.
+- Lượt quét trên máy thật: ~0,58 giây, trước đó ~0,47 giây; chỉ tốn thêm khi có trình duyệt đang có cửa sổ.
+- CHƯA KIỂM CHỨNG — cần người dùng: bấm Đóng với profile gốc thật (bài thử không đụng trình duyệt cá nhân).
+- Giới hạn: hai thư mục chỉ khác dấu cách ("Profile 1" / "Profile1") cho cùng mã cửa sổ → app từ chối đóng.
+
 ### S21 bổ sung — trạng thái profile gốc, tiêu đề Tạo profile, màu nút Mở — 2026-12-20
 - Đã làm: chấm trạng thái + viền xanh + lọc + số đếm cho profile gốc (REVIEW D18); tiêu đề "Tạo profile mới tại thư mục app"; nút Mở / Mở ngay màu trơn theo loại profile (D19).
 - File chính: src/shared/{process-scan,native-profiles}.ts, src/main/services/{process-scanner,process-monitor,native-profile-service}.ts, useNativeProfileStore.ts, NativeProfileCard.tsx, StatusBar.tsx, Button.tsx, tokens.css.

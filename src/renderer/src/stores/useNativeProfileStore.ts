@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { EVENTS } from '@shared/ipc'
-import { nativeProfileKey } from '@shared/native-profiles'
+import { nativeStatusKey } from '@shared/native-profiles'
 import { matchesSearch } from '@shared/search'
 import type { BrowserId, NativeProfile } from '@shared/types'
 import { toastError } from '../lib/errors'
@@ -12,13 +12,16 @@ import { useUIStore } from './useUIStore'
 interface NativeProfileState {
   profiles: NativeProfile[]
   unreadable: BrowserId[]
-  /** Khoá (nativeProfileKey) các profile gốc đang có cửa sổ mở. */
+  /** Khoá (nativeStatusKey) các profile gốc đang có cửa sổ mở. */
   running: ReadonlySet<string>
   /** true sau lượt nạp đầu (kể cả lỗi): trước đó chưa được kết luận "chưa có profile nào". */
   loaded: boolean
   load: () => Promise<void>
   /** Mở profile gốc; thành công toast + true, lỗi toastError + false (modal giữ nguyên). */
   launch: (profile: NativeProfile, browserName: string, incognito: boolean) => Promise<boolean>
+  /** Khoá (nativeStatusKey) các profile gốc đang được đóng. */
+  closingKeys: ReadonlySet<string>
+  close: (profile: NativeProfile) => Promise<void>
   /** Lưu ghi chú; lỗi validation ném lại cho form, lỗi khác toastError. */
   updateNotes: (profile: NativeProfile, notes: string) => Promise<void>
 }
@@ -41,6 +44,7 @@ export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
   profiles: [],
   unreadable: [],
   running: new Set(),
+  closingKeys: new Set(),
   loaded: false,
 
   load: async () => {
@@ -99,6 +103,25 @@ export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
     }
   },
 
+  close: async (profile) => {
+    const key = nativeStatusKey(profile.browserId, profile.dirName)
+    if (get().closingKeys.has(key)) return
+    set({ closingKeys: new Set(get().closingKeys).add(key) })
+    try {
+      // Main quét lại trước khi trả về nên trạng thái trên thẻ đã đúng lúc này.
+      await window.api.profiles.closeNative({
+        browserId: profile.browserId,
+        dirName: profile.dirName
+      })
+    } catch (err) {
+      toastError(err)
+    } finally {
+      const closingKeys = new Set(get().closingKeys)
+      closingKeys.delete(key)
+      set({ closingKeys })
+    }
+  },
+
   updateNotes: async (profile, notes) => {
     try {
       await window.api.profiles.updateNativeNotes({
@@ -151,7 +174,7 @@ export function useFilteredNativeProfiles(): NativeProfile[] {
     return profiles.filter((profile) => {
       if (activeBrowser !== null && profile.browserId !== activeBrowser) return false
       if (statusFilter !== 'all') {
-        const isRunning = running.has(nativeProfileKey(profile.browserId, profile.dirName))
+        const isRunning = running.has(nativeStatusKey(profile.browserId, profile.dirName))
         if (isRunning !== (statusFilter === 'running')) return false
       }
       return matchesSearch(search, profile.name, profile.notes)

@@ -8,6 +8,7 @@ import {
   type LaunchOptions,
   type NativeLaunchOptions,
   type NativeNotesInput,
+  type NativeProfileRef,
   type ProxyInput,
   type RendererErrorReport,
   type UpdateProfileInput
@@ -173,6 +174,14 @@ export function validateNativeLaunchOptions(input: unknown): NativeLaunchOptions
     dirName: input.dirName as string,
     incognito: input.incognito as boolean
   }
+}
+
+/** Chỉ đích danh 1 profile gốc (đóng). */
+export function validateNativeProfileRef(input: unknown): NativeProfileRef {
+  if (!isRecord(input)) fail('input')
+  checkOneOf(input.browserId, BROWSER_IDS, 'browserId')
+  checkDirName(input.dirName)
+  return { browserId: input.browserId as BrowserId, dirName: input.dirName as string }
 }
 
 /** Sửa ghi chú profile gốc (S21): ghi chú ≤ 500 ký tự như profile App. */

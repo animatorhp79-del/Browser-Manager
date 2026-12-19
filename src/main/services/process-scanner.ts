@@ -2,10 +2,11 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import {
   parseNativeWindows,
   parseScanOutput,
+  type NativeWindow,
   type ScannedBrowserProcess
 } from '@shared/process-scan'
-import type { BrowserId } from '@shared/types'
 import { getNativeRootDirs, getProfilesBaseDir } from '../utils/paths'
+import { ADD_WINDOW_TYPE } from './native-windows'
 
 export type { ScannedBrowserProcess } from '@shared/process-scan'
 export {
@@ -25,18 +26,21 @@ const SCAN_TIMEOUT_MS = 4000
 // (C:\Users\Phúc\...) vỡ dấu, không bao giờ khớp profile trong DB.
 const SCAN_SCRIPT =
   '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' +
-  "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='browser.exe'\" | " +
-  'Select-Object ProcessId,Name,CommandLine,' +
-  // Chỉ hỏi cửa sổ với process chính (không --type=) cho nhẹ.
-  "@{n='HasWindow';e={$_.CommandLine -and $_.CommandLine -notmatch '--type=' -and " +
-  '[int64](Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle -ne 0}} | ' +
-  'ConvertTo-Json -Compress'
+  "$rows=@(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='browser.exe'\" | " +
+  'Select-Object ProcessId,Name,CommandLine,Windows); ' +
+  // Chỉ hỏi cửa sổ với process chính (không --type=) đang có cửa sổ; không có thì khỏi nạp C#.
+  "$main=@($rows | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '--type=' -and " +
+  '[int64](Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle -ne 0 }); ' +
+  // Phần cửa sổ hỏng không được làm hỏng việc theo dõi profile App.
+  `if($main.Count -gt 0){ try { ${ADD_WINDOW_TYPE}; ` +
+  'foreach($r in $main){ $r.Windows=@([BmWin]::List($r.ProcessId)) } } catch {} }; ' +
+  'if($rows.Count -gt 0){ ConvertTo-Json -InputObject $rows -Compress -Depth 3 }'
 
 export interface ScanResult {
   /** Process của profile App. */
   profiles: ScannedBrowserProcess[]
-  /** Trình duyệt gốc đang có cửa sổ (S21). */
-  nativeWindows: BrowserId[]
+  /** Cửa sổ đang mở của các profile gốc (S21). */
+  nativeWindows: NativeWindow[]
 }
 
 let inFlight: Promise<ScanResult> | null = null

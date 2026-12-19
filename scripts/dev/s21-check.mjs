@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
-import { parseLocalState } from '../../src/shared/native-profiles.ts'
+import { parseLocalState, windowStatusKey } from '../../src/shared/native-profiles.ts'
 import { parseNativeWindows } from '../../src/shared/process-scan.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -91,34 +91,46 @@ function parseChecks() {
 // ---------- parseNativeWindows: trình duyệt gốc nào đang có cửa sổ ----------
 function windowChecks() {
   const roots = { chrome: 'C:\\Users\\Phúc\\Google\\Chrome\\User Data' }
-  const row = (Name, CommandLine, HasWindow = true) => ({
+  const row = (Name, CommandLine, Windows = ['7|Chrome.UserData.Profile4']) => ({
     ProcessId: 1,
     Name,
     CommandLine,
-    HasWindow
+    Windows
   })
+  const own = '"C:\\PF\\Chrome\\chrome.exe"'
   const cases = [
-    [
-      'Chrome gốc',
-      row('chrome.exe', '"C:\\PF\\Chrome\\chrome.exe" --profile-directory=Default'),
-      'chrome'
-    ],
+    ['Chrome gốc', row('chrome.exe', own), 'chrome:Profile4'],
     [
       'Chrome gốc ghi rõ thư mục mặc định',
       row('chrome.exe', `"C:\\c.exe" --user-data-dir="${roots.chrome}\\"`),
-      'chrome'
+      'chrome:Profile4'
+    ],
+    [
+      'Default không có đuôi, 1 cửa sổ là chuỗi đơn',
+      row('chrome.exe', own, '7|Chrome'),
+      'chrome:Default'
+    ],
+    [
+      'ứng dụng web',
+      row('chrome.exe', own, ['7|Chrome._crx_ab.UserData.Profile1', '8|Chrome._crx_ab']),
+      'chrome:Profile1,chrome:Default'
+    ],
+    [
+      'tên thư mục toàn dấu không thành Default',
+      row('chrome.exe', own, ['7|Chrome.UserData.']),
+      'chrome:'
     ],
     [
       'profile App',
       row('chrome.exe', '"C:\\c.exe" --user-data-dir=C:\\App\\profiles\\chrome\\x'),
       ''
     ],
-    ['Edge chạy nền không cửa sổ', row('msedge.exe', '"C:\\e.exe" --no-startup-window', false), ''],
+    ['Edge chạy nền không cửa sổ', row('msedge.exe', '"C:\\e.exe" --no-startup-window', null), ''],
     ['process con', row('chrome.exe', '"C:\\c.exe" --type=renderer'), ''],
     [
       'Cốc Cốc',
-      row('browser.exe', '"C:\\PF\\CocCoc\\Browser\\Application\\browser.exe"'),
-      'coccoc'
+      row('browser.exe', '"C:\\PF\\CocCoc\\Browser\\Application\\browser.exe"', ['9|Browser']),
+      'coccoc:Default'
     ],
     [
       'Yandex cùng tên browser.exe',
@@ -128,7 +140,9 @@ function windowChecks() {
     ['không đọc được dòng lệnh', row('chrome.exe', null), '']
   ]
   for (const [name, input, want] of cases) {
-    const got = parseNativeWindows(JSON.stringify(input), roots).join()
+    const got = parseNativeWindows(JSON.stringify(input), roots)
+      .map((item) => windowStatusKey(item.browserId, item.appId))
+      .join()
     check(`cửa sổ gốc: ${name}`, got === want, got)
   }
 }

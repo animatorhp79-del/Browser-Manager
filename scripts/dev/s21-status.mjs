@@ -4,20 +4,11 @@
 // cũng được tính là "có cửa sổ" → ca "tắt hẳn" chỉ chấm với loại không có cửa sổ cá nhân nào.
 // Cần `npm run build` trước. Chạy: node scripts/dev/s21-status.mjs [thư mục ảnh]
 import { spawn, spawnSync } from 'node:child_process'
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
-import { parseActiveProfiles } from '../../src/shared/native-profiles.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const TMP = mkdtempSync(join(tmpdir(), 'bm s21 status '))
@@ -141,7 +132,7 @@ try {
     {
       cwd: ROOT,
       stdio: 'ignore',
-      env: { ...process.env, LOCALAPPDATA: local, BM_FAKE_LOG: join(TMP, 'args.txt') }
+      env: { ...process.env, LOCALAPPDATA: local }
     }
   )
   let target
@@ -204,13 +195,16 @@ try {
       (await state.cdp.send('Target.getTargets')).targetInfos.filter((t) => t.type === 'page')
     // Gửi WM_CLOSE như bấm nút X, chỉ tới cửa sổ PPP của đúng tiến trình này. Không đóng từng tab:
     // Cốc Cốc tự mở tab mới khi tab cuối bị đóng nên cửa sổ vẫn còn.
+    // App nhận ra cửa sổ trước cả khi trang có tiêu đề → chờ tiêu đề rồi mới tìm cửa sổ theo nó.
+    await until(async () => (await tabs()).some((t) => t.title === 'PPP'), 8000)
+    await sleep(500)
     const ctx = (await tabs()).find((t) => t.title.includes('PPP'))?.browserContextId
     await closeWindow(main.pid, 'PPP')
     const t3 = await until(async () => !(await isOn(id, 'Profile 1')), 18000)
     check(
       `${id}: đóng cửa sổ Profile 1 → đã đóng, Default vẫn mở`,
       t3 !== null && (await isOn(id, 'Default')),
-      `${t3}s, tab còn: [${(await tabs()).filter((t) => t.browserContextId === ctx).map((t) => t.url.slice(0, 60))}], Local State: ${parseActiveProfiles(readFileSync(join(B[id].root, 'Local State'), 'utf8')).join()}`
+      `${t3}s, tab còn: [${(await tabs()).filter((t) => t.browserContextId === ctx).map((t) => t.url.slice(0, 60))}]`
     )
   }
   await Promise.all(Object.keys(B).map(flow))
@@ -272,31 +266,115 @@ try {
     await ev(`document.body.textContent.includes('Tạo profile mới tại thư mục app')`)
   )
 
-  // Mở từ app (exe giả): hiện đang mở ngay, rồi về đúng thực tế khi Local State không xác nhận.
-  const cs = join(TMP, 'fake.cs')
-  const fake = join(TMP, 'fake.exe')
-  writeFileSync(cs, 'class P{static void Main(){}}')
-  spawnSync(
-    join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
-    ['/nologo', `/out:${fake}`, cs],
-    { windowsHide: true }
-  )
-  copyFileSync(fake, join(TMP, 'msedge.exe'))
+  await page.send('Page.reload')
+  await sleep(1500)
+
+  // Mở + đóng TỪ APP, trên cả 3 trình duyệt. App không được phép mở exe thật ở đây (không có
+  // --user-data-dir sẽ vào dữ liệu thật) → exe_path trỏ tới exe chuyển tiếp, gắn thư mục gốc GIẢ.
   const db = new Database(join(TMP, 'data', 'browser-manager.db'))
-  db.prepare("UPDATE browsers SET exe_path = ? WHERE id = 'edge'").run(join(TMP, 'msedge.exe'))
+  const csPath = (text) => text.replaceAll('\\', '\\\\')
+  for (const id of Object.keys(B)) {
+    const cs = join(TMP, `${id}.cs`)
+    B[id].fake = join(TMP, `fwd-${id}`, B[id].name)
+    mkdirSync(dirname(B[id].fake), { recursive: true })
+    writeFileSync(
+      cs,
+      `class P{static void Main(string[] a){var s="--user-data-dir=\\"${csPath(B[id].root)}\\" --no-first-run";foreach(var x in a)s+=" \\""+x+"\\"";System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("${csPath(B[id].exe)}",s){UseShellExecute=false});}}`
+    )
+    const csc = join(
+      process.env.SystemRoot,
+      'Microsoft.NET',
+      'Framework64',
+      'v4.0.30319',
+      'csc.exe'
+    )
+    spawnSync(csc, ['/nologo', `/out:${B[id].fake}`, cs], { windowsHide: true })
+    db.prepare('UPDATE browsers SET exe_path = ? WHERE id = ?').run(B[id].fake, id)
+  }
   db.close()
-  if (
-    (await ev(`window.api.browsers.list()`)).find((b) => b.id === 'edge').exePath !==
-    join(TMP, 'msedge.exe')
+  const list = await ev(`window.api.browsers.list()`)
+  const usesFake = (id) =>
+    existsSync(B[id].fake) && list.find((b) => b.id === id).exePath === B[id].fake
+  if (!Object.keys(B).every(usesFake)) throw new Error('App không dùng exe chuyển tiếp — dừng')
+  const mainButton = (id, dir) =>
+    `document.querySelector('[data-testid="native-profile-card"][data-browser-id="${id}"][data-dir-name="${dir}"] button')`
+  const buttonText = (id, dir) => ev(`${mainButton(id, dir)}.textContent.trim()`)
+  for (const incognito of [false, true]) {
+    const kind = incognito ? 'chỉ ẩn danh' : 'thường'
+    await Promise.all(
+      Object.keys(B).map(async (id) => {
+        await ev(
+          `window.api.profiles.launchNative({browserId:'${id}',dirName:'Profile 1',incognito:${incognito}})`
+        )
+        const t = await until(async () => (await buttonText(id, 'Profile 1')) === 'Đóng', 12000)
+        check(
+          `${id}: mở từ app (${kind}) → nút thành Đóng`,
+          t !== null && (await isOn(id, 'Profile 1')),
+          `${t}s`
+        )
+      })
+    )
+    if (!incognito) {
+      await sleep(400)
+      await shot('s21-close.png')
+    }
+    await Promise.all(
+      Object.keys(B).map(async (id) => {
+        await ev(`${mainButton(id, 'Profile 1')}.click()`)
+        const t = await until(async () => (await buttonText(id, 'Profile 1')) === 'Mở', 12000)
+        await sleep(1500)
+        const main = opened.find((o) => o.id === id).main
+        check(
+          `${id}: bấm Đóng (${kind}) → chỉ Profile 1 đóng, Default còn nguyên`,
+          t !== null &&
+            !(await isOn(id, 'Profile 1')) &&
+            (await isOn(id, 'Default')) &&
+            main.exitCode === null,
+          `${t}s`
+        )
+      })
+    )
+  }
+  const codeOf = (ref) =>
+    ev(`window.api.profiles.closeNative(${JSON.stringify(ref)}).then(()=>'ok',e=>e.code)`)
+  const edgeRef = (dirName) => ({ browserId: 'edge', dirName })
+  check('đóng profile đang tắt → im lặng', (await codeOf(edgeRef('Profile 1'))) === 'ok')
+  check(
+    'đóng profile không có → báo mã',
+    (await codeOf(edgeRef('Profile 99'))) === 'NATIVE_PROFILE_NOT_FOUND'
   )
-    throw new Error('App không dùng exe giả — dừng')
-  await ev(
-    `window.api.profiles.launchNative({browserId:'edge',dirName:'Profile 1',incognito:false})`
+  check('dữ liệu sai kiểu → VALIDATION_ERROR', (await codeOf(edgeRef(5))) === 'VALIDATION_ERROR')
+
+  // Trang chặn đóng: trình duyệt hỏi lại → app báo đúng và KHÔNG kill.
+  open(
+    'chrome',
+    '--profile-directory=Profile 1',
+    `data:text/html,<title>HOI</title><body onbeforeunload="return false">x`
   )
-  const t4 = await until(() => isOn('edge', 'Profile 1'), 8000)
-  check('mở từ app → đang mở ngay, không chờ Local State', t4 !== null, `${t4}s`)
-  const t5 = await until(async () => !(await isOn('edge', 'Profile 1')), 22000)
-  check('không có cửa sổ thật → tự về đã đóng', t5 !== null, `${t5}s`)
+  await until(() => isOn('chrome', 'Profile 1'), 14000)
+  const chromeCdp = opened.find((o) => o.id === 'chrome').cdp
+  const asking = (await chromeCdp.send('Target.getTargets')).targetInfos.find(
+    (t) => t.title === 'HOI'
+  )
+  if (asking) {
+    // beforeunload chỉ có tác dụng sau khi trang từng được bấm.
+    const tab = await cdp(`ws://${new URL(chromeCdp.ws.url).host}/devtools/page/${asking.targetId}`)
+    for (const type of ['mousePressed', 'mouseReleased'])
+      await tab.send('Input.dispatchMouseEvent', {
+        type,
+        x: 20,
+        y: 20,
+        button: 'left',
+        clickCount: 1
+      })
+    tab.ws.close()
+    const code = await codeOf({ browserId: 'chrome', dirName: 'Profile 1' })
+    check(
+      'trang hỏi trước khi đóng → NATIVE_CLOSE_PENDING, cửa sổ còn',
+      code === 'NATIVE_CLOSE_PENDING' && (await isOn('chrome', 'Profile 1')),
+      code
+    )
+  } else check('tìm thấy trang hỏi trước khi đóng', false)
 
   // Tắt hẳn trình duyệt.
   for (const state of opened) await Promise.race([state.cdp?.send('Browser.close'), sleep(3000)])

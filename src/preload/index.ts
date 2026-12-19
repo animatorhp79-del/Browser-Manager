@@ -48,6 +48,7 @@ const api: Api = {
     statuses: () => invoke(IPC.profiles.statuses),
     listNative: () => invoke(IPC.profiles.listNative),
     launchNative: (opts) => invoke(IPC.profiles.launchNative, opts),
+    closeNative: (ref) => invoke(IPC.profiles.closeNative, ref),
     updateNativeNotes: (input) => invoke(IPC.profiles.updateNativeNotes, input)
   },
   proxies: {

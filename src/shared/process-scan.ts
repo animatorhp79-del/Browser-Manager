@@ -52,8 +52,8 @@ interface RawProcess {
   ProcessId?: unknown
   Name?: unknown
   CommandLine?: unknown
-  /** Process chính có cửa sổ hiện trên màn hình (kể cả đang thu nhỏ). */
-  HasWindow?: unknown
+  /** Cửa sổ của process chính: "hwnd|AppUserModelID" (1 cửa sổ thì có thể là chuỗi đơn). */
+  Windows?: unknown
 }
 
 /** JSON hỏng → ném lỗi (lượt quét hỏng), không trả [] vì [] nghĩa là "không browser nào chạy". */
@@ -72,28 +72,44 @@ const NATIVE_EXE: Record<string, BrowserId> = {
   'browser.exe': 'coccoc'
 }
 
+/** Một cửa sổ đang mở của profile gốc. */
+export interface NativeWindow {
+  pid: number
+  handle: number
+  browserId: BrowserId
+  /** AppUserModelID, đổi ra profile bằng windowStatusKey (native-profiles). */
+  appId: string
+}
+
 /**
- * Trình duyệt gốc nào đang có cửa sổ: process chính không có --user-data-dir (hoặc trỏ đúng thư mục
- * mặc định). Phải có cửa sổ: Edge/Chrome có thể chạy nền khi không mở gì (REVIEW E2).
+ * Cửa sổ của các trình duyệt gốc: process chính không có --user-data-dir (hoặc trỏ đúng thư mục
+ * mặc định). Edge/Chrome chạy nền không có cửa sổ nên không được tính (REVIEW E2).
  */
 export function parseNativeWindows(
   text: string,
   nativeRoots: Partial<Record<BrowserId, string>>
-): BrowserId[] {
-  const found = new Set<BrowserId>()
+): NativeWindow[] {
+  const found: NativeWindow[] = []
   for (const row of parseRows(text)) {
     const browserId = typeof row.Name === 'string' ? NATIVE_EXE[row.Name.toLowerCase()] : undefined
     const commandLine = typeof row.CommandLine === 'string' ? row.CommandLine : null
-    if (browserId === undefined || commandLine === null || row.HasWindow !== true) continue
+    const pid = Number(row.ProcessId)
+    if (browserId === undefined || commandLine === null || !Number.isSafeInteger(pid)) continue
     if (commandLine.includes('--type=')) continue
     // browser.exe là tên chung (Yandex… cũng dùng): chỉ nhận khi nằm trong thư mục CocCoc.
     if (browserId === 'coccoc' && !/^"?[^"]*\\CocCoc\\/i.test(commandLine)) continue
     const dir = extractUserDataDir(commandLine)
     const root = nativeRoots[browserId]
     if (dir !== null && (!root || normalizePathKey(dir) !== normalizePathKey(root))) continue
-    found.add(browserId)
+    const windows: unknown[] = Array.isArray(row.Windows) ? row.Windows : [row.Windows]
+    for (const item of windows) {
+      const match = typeof item === 'string' ? /^(\d+)\|(.+)$/s.exec(item) : null
+      if (match) {
+        found.push({ pid, handle: Number(match[1]), browserId, appId: match[2] })
+      }
+    }
   }
-  return [...found]
+  return found
 }
 
 /**

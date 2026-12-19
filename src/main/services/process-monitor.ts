@@ -1,4 +1,5 @@
-import type { BrowserId, Profile } from '@shared/types'
+import type { NativeWindow } from '@shared/process-scan'
+import type { Profile } from '@shared/types'
 import * as profilesRepo from '../db/repos/profiles.repo'
 import * as log from '../utils/log'
 import { getForwarder, stopForwarder } from './proxy-forwarder'
@@ -50,10 +51,10 @@ const proxyLostIds = new Set<string>()
 let scanCount = 0
 let scanTotalMs = 0
 
-/** Profile gốc (S21): nhận danh sách trình duyệt gốc đang có cửa sổ sau mỗi lượt quét thành công. */
-let nativeWindowsListener: ((windows: BrowserId[]) => Promise<void>) | null = null
+/** Profile gốc (S21): nhận cửa sổ đang mở của profile gốc sau mỗi lượt quét thành công. */
+let nativeWindowsListener: ((windows: NativeWindow[]) => void) | null = null
 
-export function setNativeWindowsListener(fn: (windows: BrowserId[]) => Promise<void>): void {
+export function setNativeWindowsListener(fn: (windows: NativeWindow[]) => void): void {
   nativeWindowsListener = fn
 }
 
@@ -174,7 +175,7 @@ function reconcile(found: ScannedBrowserProcess[] | null): void {
 async function runScan(): Promise<ScannedBrowserProcess[] | null> {
   const startedAt = Date.now()
   let found: ScannedBrowserProcess[] | null = null
-  let nativeWindows: BrowserId[] | null = null
+  let nativeWindows: NativeWindow[] | null = null
   try {
     const result = await scanBrowserProcesses()
     found = result.profiles
@@ -203,7 +204,7 @@ async function runScan(): Promise<ScannedBrowserProcess[] | null> {
   }
   if (nativeWindows !== null) {
     try {
-      await nativeWindowsListener?.(nativeWindows)
+      nativeWindowsListener?.(nativeWindows)
     } catch (err) {
       log.warn('[monitor] Không cập nhật được trạng thái profile gốc:', err)
     }

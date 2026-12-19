@@ -1,6 +1,7 @@
 import { memo, useRef, useState, type Ref } from 'react'
 import { motion } from 'framer-motion'
-import { FileText, Info, Lock, Play } from 'lucide-react'
+import { FileText, Info, Lock, Play, Square } from 'lucide-react'
+import { nativeStatusKey } from '@shared/native-profiles'
 import type { BrowserInfo, NativeProfile } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
@@ -24,9 +25,8 @@ export interface NativeProfileCardProps {
 
 /**
  * Thẻ profile gốc (S21, REVIEW D16): cùng kích thước/kiểu với ProfileCard
- * nhưng KHÔNG có nút Đóng, nút Xoá: đóng tiến trình gốc là đóng mọi cửa sổ của
- * trình duyệt, còn dữ liệu là dữ liệu thật của người dùng. Đang mở thì nút vẫn
- * là "Mở" (mở thêm cửa sổ của profile đó).
+ * nhưng KHÔNG có nút Xoá: đó là dữ liệu thật của người dùng. Nút Đóng chỉ đóng
+ * cửa sổ của đúng profile này, không tắt trình duyệt (REVIEW D20).
  */
 export const NativeProfileCard = memo(function NativeProfileCard({
   profile,
@@ -37,6 +37,10 @@ export const NativeProfileCard = memo(function NativeProfileCard({
 }: NativeProfileCardProps): React.JSX.Element {
   const openModal = useUIStore((state) => state.openModal)
   const launch = useNativeProfileStore((state) => state.launch)
+  const close = useNativeProfileStore((state) => state.close)
+  const closing = useNativeProfileStore((state) =>
+    state.closingKeys.has(nativeStatusKey(profile.browserId, profile.dirName))
+  )
   const [shiftLaunching, setShiftLaunching] = useState(false)
   const shiftLaunchingRef = useRef(false)
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
@@ -107,32 +111,45 @@ export const NativeProfileCard = memo(function NativeProfileCard({
         </div>
 
         <div className="mt-4 flex items-center gap-2">
-          <Button
-            variant="native"
-            leftIcon={<Play className="h-3.5 w-3.5" />}
-            loading={shiftLaunching}
-            disabled={browserMissing}
-            title={
-              browserMissing ? STRINGS.profile.browserNotInstalled : STRINGS.native.shiftClickHint
-            }
-            onClick={(event) => {
-              // Shift+bấm: mở ngay cửa sổ thường, bỏ qua modal.
-              if (event.shiftKey) {
-                if (shiftLaunchingRef.current) return
-                shiftLaunchingRef.current = true
-                setShiftLaunching(true)
-                void launch(profile, browserName, false).finally(() => {
-                  shiftLaunchingRef.current = false
-                  setShiftLaunching(false)
-                })
-              } else {
-                openModal('native-launch', profile)
+          {running ? (
+            <Button
+              variant="danger"
+              leftIcon={<Square className="h-3.5 w-3.5" />}
+              loading={closing}
+              title={STRINGS.native.closeHint}
+              onClick={() => void close(profile)}
+              className="flex-1"
+            >
+              {STRINGS.profile.close}
+            </Button>
+          ) : (
+            <Button
+              variant="native"
+              leftIcon={<Play className="h-3.5 w-3.5" />}
+              loading={shiftLaunching}
+              disabled={browserMissing}
+              title={
+                browserMissing ? STRINGS.profile.browserNotInstalled : STRINGS.native.shiftClickHint
               }
-            }}
-            className="flex-1"
-          >
-            {STRINGS.profile.open}
-          </Button>
+              onClick={(event) => {
+                // Shift+bấm: mở ngay cửa sổ thường, bỏ qua modal.
+                if (event.shiftKey) {
+                  if (shiftLaunchingRef.current) return
+                  shiftLaunchingRef.current = true
+                  setShiftLaunching(true)
+                  void launch(profile, browserName, false).finally(() => {
+                    shiftLaunchingRef.current = false
+                    setShiftLaunching(false)
+                  })
+                } else {
+                  openModal('native-launch', profile)
+                }
+              }}
+              className="flex-1"
+            >
+              {STRINGS.profile.open}
+            </Button>
+          )}
           <Button
             variant="ghost"
             leftIcon={<Info className="h-3.5 w-3.5" />}

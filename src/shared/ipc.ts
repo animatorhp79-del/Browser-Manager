@@ -7,6 +7,7 @@ import type {
   LaunchOptions,
   NativeLaunchOptions,
   NativeNotesInput,
+  NativeProfileRef,
   NativeProfileList,
   Profile,
   ProfileFilter,
@@ -36,6 +37,7 @@ export const IPC = {
     statuses: 'profiles:statuses',
     listNative: 'profiles:list-native',
     launchNative: 'profiles:launch-native',
+    closeNative: 'profiles:close-native',
     updateNativeNotes: 'profiles:update-native-notes'
   },
   proxies: {
@@ -85,7 +87,7 @@ export interface EventPayloads {
   [EVENTS.profileClosed]: { profileId: string }
   /** Profile mồ côi dùng proxy xác thực: forwarder đã mất theo app cũ (C6). */
   [EVENTS.profileProxyLost]: { profileId: string }
-  /** Toàn bộ khoá profile gốc đang mở (nativeProfileKey), gửi khi có thay đổi. */
+  /** Toàn bộ khoá profile gốc đang mở (nativeStatusKey), gửi khi có thay đổi. */
   [EVENTS.nativeStatusChanged]: { running: string[] }
   [EVENTS.browsersUpdated]: BrowserInfo[]
   [EVENTS.windowMaximizedChanged]: { isMaximized: boolean }
@@ -117,6 +119,8 @@ export interface Api {
     /** Profile gốc của trình duyệt (S21): chỉ đọc Local State, không qua bảng profiles. */
     listNative(): Promise<NativeProfileList>
     launchNative(opts: NativeLaunchOptions): Promise<{ pid: number }>
+    /** Đóng mọi cửa sổ của đúng profile gốc này, không đụng profile khác. */
+    closeNative(ref: NativeProfileRef): Promise<void>
     updateNativeNotes(input: NativeNotesInput): Promise<void>
   }
   proxies: {

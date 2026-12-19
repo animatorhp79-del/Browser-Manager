@@ -17,6 +17,7 @@ import {
 } from '../services/profile-service'
 import { closeProfile, launchProfile, setLaunchNotifier } from '../services/browser-launcher'
 import {
+  closeNativeProfile,
   launchNativeProfile,
   listNativeProfiles,
   setNativeStatusNotifier,
@@ -146,6 +147,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   ipcMain.handle(
     IPC.profiles.launchNative,
     wrapHandler((opts: unknown) => launchNativeProfile(opts))
+  )
+  ipcMain.handle(
+    IPC.profiles.closeNative,
+    wrapHandler((ref: unknown) => closeNativeProfile(ref))
   )
   ipcMain.handle(
     IPC.profiles.updateNativeNotes,

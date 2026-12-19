@@ -244,6 +244,7 @@ export const STRINGS = {
     proxyLocked: 'Proxy: dùng tiện ích trong trình duyệt',
     detail: 'Chi tiết',
     shiftClickHint: 'Bấm Mở để chọn tuỳ chọn • Shift + bấm để mở ngay cửa sổ thường',
+    closeHint: 'Đóng mọi cửa sổ của profile này, kể cả cửa sổ ẩn danh',
     unreadableToast: (names: string): string =>
       `Không đọc được danh sách profile gốc của ${names}. Hãy thử lại sau.`,
     openedToast: (name: string): string => `Profile "${name}" đã mở`,
@@ -310,6 +311,8 @@ export const STRINGS = {
       NATIVE_PROFILE_NOT_FOUND:
         'Không tìm thấy profile này trong trình duyệt. Có thể nó đã bị xoá.',
       NATIVE_LIST_UNREADABLE: 'Không đọc được danh sách profile của trình duyệt. Hãy thử lại sau.',
+      NATIVE_CLOSE_PENDING:
+        'Còn cửa sổ chưa đóng, có thể trình duyệt đang hỏi bạn xác nhận. Hãy xem cửa sổ trình duyệt đó.',
       PROFILE_CLOSE_FAILED: 'Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó.',
       PROXY_NOT_FOUND: 'Không tìm thấy proxy.',
       VALIDATION_ERROR: 'Dữ liệu không hợp lệ: {field}',

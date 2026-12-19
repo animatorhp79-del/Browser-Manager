@@ -86,13 +86,19 @@ export function parseLocalState(text: string): NativeProfileEntry[] {
 }
 
 /**
- * Các profile đang có cửa sổ thường, trình duyệt tự ghi ở profile.last_active_profiles (đo trên cả
- * 3 trình duyệt: ghi trễ tối đa ~10 giây, không tính cửa sổ ẩn danh). Danh sách CÒN NGUYÊN sau khi
- * trình duyệt tắt → chỉ có nghĩa khi tiến trình gốc đang có cửa sổ.
+ * Khoá trạng thái đang mở. Chromium chỉ giữ chữ và số ASCII của tên thư mục khi gắn mã cho cửa sổ
+ * ("Profile 4" → "Profile4") nên khoá này cũng vậy.
  */
-export function parseActiveProfiles(text: string): string[] {
-  const root: unknown = JSON.parse(text)
-  if (!isRecord(root)) throw new Error('Local State: gốc không phải object')
-  const active = isRecord(root.profile) ? root.profile.last_active_profiles : undefined
-  return Array.isArray(active) ? active.filter((item) => typeof item === 'string') : []
+export function nativeStatusKey(browserId: BrowserId, dirName: string): string {
+  return `${browserId}:${dirName.replace(/[^A-Za-z0-9]/g, '')}`
+}
+
+/**
+ * AppUserModelID của cửa sổ trong tiến trình GỐC → khoá trạng thái. Đo thật: "Chrome.UserData.Profile4",
+ * ứng dụng cài từ web "Chrome._crx_x.UserData.Profile4"; profile Default của thư mục mặc định thì
+ * không có đuôi ("Browser", "Chrome._crx_x").
+ */
+export function windowStatusKey(browserId: BrowserId, appId: string): string {
+  const match = /\.UserData\.([A-Za-z0-9]*)$/.exec(appId)
+  return nativeStatusKey(browserId, match ? match[1] : 'Default')
 }

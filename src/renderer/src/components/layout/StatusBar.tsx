@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Bug } from 'lucide-react'
-import { nativeProfileKey } from '@shared/native-profiles'
+import { nativeStatusKey } from '@shared/native-profiles'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
@@ -22,7 +22,7 @@ export function StatusBar(): React.JSX.Element {
   const runningCount =
     Object.values(statuses).filter((status) => status.running).length +
     nativeProfiles.filter((item) =>
-      nativeRunning.has(nativeProfileKey(item.browserId, item.dirName))
+      nativeRunning.has(nativeStatusKey(item.browserId, item.dirName))
     ).length
   const [version, setVersion] = useState('')
   const [isDev, setIsDev] = useState(false)
