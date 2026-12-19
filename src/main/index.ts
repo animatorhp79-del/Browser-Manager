@@ -2,17 +2,15 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import type { AppSettings } from '@shared/types'
+import type { Theme } from '@shared/types'
 import { openDb } from './db'
 import { attachWindowEvents, registerIpc } from './ipc'
+import { getSettings } from './services/settings-service'
 import * as log from './utils/log'
-
-// Kiểm chứng alias @shared ở main (S03); settings thật đọc từ DB ở S17.
-const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
 
 let mainWindow: BrowserWindow | null = null
 
-function createWindow(): void {
+function createWindow(theme: Theme): void {
   // Create the browser window.
   mainWindow = new BrowserWindow({
     frame: false,
@@ -20,7 +18,8 @@ function createWindow(): void {
     height: 800,
     minWidth: 960,
     minHeight: 600,
-    backgroundColor: DEFAULT_SETTINGS.theme === 'dark' ? '#0B0D12' : '#F7F8FB',
+    // Nền đúng theme đã lưu để không nháy màu lúc mở (REVIEW D10).
+    backgroundColor: theme === 'dark' ? '#0B0D12' : '#F7F8FB',
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -28,7 +27,9 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // Preload đọc --bm-theme để expose initialTheme đồng bộ (REVIEW D10).
+      additionalArguments: [`--bm-theme=${theme}`]
     }
   })
 
@@ -89,12 +90,12 @@ app.whenReady().then(() => {
     })
   }
 
-  createWindow()
+  createWindow(getSettings().theme)
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(getSettings().theme)
   })
 })
 

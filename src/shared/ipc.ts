@@ -9,6 +9,7 @@ import type {
   Proxy,
   ProxyInput,
   ProxyTestResult,
+  Theme,
   UpdateProfileInput
 } from './types'
 
@@ -76,6 +77,8 @@ export interface EventPayloads {
  * Preload thật implement ở S05; preload unwrap IpcResult và throw lại AppError (REVIEW C10).
  */
 export interface Api {
+  /** Theme main đọc từ DB trước khi tạo cửa sổ (REVIEW D10) — giá trị đồng bộ. */
+  initialTheme: Theme
   browsers: {
     detect(): Promise<BrowserInfo[]>
     list(): Promise<BrowserInfo[]>

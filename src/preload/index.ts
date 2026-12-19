@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { ErrorCode, ErrorParams, IpcResult } from '@shared/errors'
 import { EVENTS, IPC, type Api, type EventChannel, type EventPayloads } from '@shared/ipc'
+import type { Theme } from '@shared/types'
 
 /**
  * Lỗi ném sang renderer là OBJECT THƯỜNG (không phải Error):
@@ -25,7 +26,13 @@ async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 const EVENT_CHANNELS = new Set<string>(Object.values(EVENTS))
 
+// Main truyền theme đã lưu qua additionalArguments (REVIEW D10) để renderer
+// áp đúng theme trước lần render đầu, không nháy màu.
+const themeArg = process.argv.find((arg) => arg.startsWith('--bm-theme='))
+const initialTheme: Theme = themeArg === '--bm-theme=light' ? 'light' : 'dark'
+
 const api: Api = {
+  initialTheme,
   browsers: {
     detect: () => invoke(IPC.browsers.detect),
     list: () => invoke(IPC.browsers.list)

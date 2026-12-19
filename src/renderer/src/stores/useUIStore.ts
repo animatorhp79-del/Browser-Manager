@@ -1,0 +1,85 @@
+import { create } from 'zustand'
+import type { BrowserId, Theme } from '@shared/types'
+
+export type StatusFilter = 'all' | 'running' | 'closed'
+
+export type ModalType = 'none' | 'profile-create' | 'profile-edit' | 'launch' | 'proxy' | 'settings'
+
+export interface ModalState {
+  type: ModalType
+  payload?: unknown
+}
+
+interface UIState {
+  theme: Theme
+  activeBrowser: BrowserId | null
+  search: string
+  statusFilter: StatusFilter
+  modal: ModalState
+  syncTheme: () => Promise<void>
+  setTheme: (theme: Theme) => Promise<void>
+  toggleTheme: () => Promise<void>
+  setActiveBrowser: (browser: BrowserId | null) => void
+  setSearch: (search: string) => void
+  setStatusFilter: (filter: StatusFilter) => void
+  openModal: (type: Exclude<ModalType, 'none'>, payload?: unknown) => void
+  closeModal: () => void
+}
+
+/** Áp theme lên <html>: light dùng data-theme="light", dark là mặc định :root. */
+export function applyTheme(theme: Theme): void {
+  if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light')
+  else document.documentElement.removeAttribute('data-theme')
+}
+
+// Chỉ lượt đổi theme mới nhất mới được hoàn tác khi setSettings lỗi,
+// tránh lượt cũ ghi đè lựa chọn mới hơn của người dùng.
+let themeRequest = 0
+
+export const useUIStore = create<UIState>((set, get) => ({
+  // initialTheme do main đọc từ DB và truyền qua preload (REVIEW D10),
+  // nên theme đúng ngay từ lần render đầu, không nháy màu.
+  theme: window.api.initialTheme,
+  activeBrowser: null,
+  search: '',
+  statusFilter: 'all',
+  modal: { type: 'none' },
+
+  syncTheme: async () => {
+    try {
+      const settings = await window.api.app.getSettings()
+      if (settings.theme !== get().theme) {
+        applyTheme(settings.theme)
+        set({ theme: settings.theme })
+      }
+    } catch (err) {
+      console.error('[theme] Không đọc được cài đặt giao diện:', err)
+    }
+  },
+
+  setTheme: async (theme) => {
+    const previous = get().theme
+    if (theme === previous) return
+    const request = ++themeRequest
+    // Cập nhật DOM ngay cho cảm giác tức thì, rồi mới ghi DB.
+    applyTheme(theme)
+    set({ theme })
+    try {
+      await window.api.app.setSettings({ theme })
+    } catch (err) {
+      // S08 chưa có toast nên ghi log; theme quay về cũ cả DOM lẫn store.
+      console.error('[theme] Không lưu được giao diện, quay về theme cũ:', err)
+      if (request === themeRequest) {
+        applyTheme(previous)
+        set({ theme: previous })
+      }
+    }
+  },
+
+  toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+  setActiveBrowser: (activeBrowser) => set({ activeBrowser }),
+  setSearch: (search) => set({ search }),
+  setStatusFilter: (statusFilter) => set({ statusFilter }),
+  openModal: (type, payload) => set({ modal: { type, payload } }),
+  closeModal: () => set({ modal: { type: 'none' } })
+}))

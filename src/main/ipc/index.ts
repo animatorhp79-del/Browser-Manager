@@ -1,27 +1,12 @@
 import { app, ipcMain, shell, type BrowserWindow } from 'electron'
 import { AppError } from '@shared/errors'
 import { EVENTS, IPC, type EventChannel, type EventPayloads } from '@shared/ipc'
-import type { AppSettings, BrowserInfo } from '@shared/types'
-import { validateSettingsPatch } from '@shared/validation'
+import type { BrowserInfo } from '@shared/types'
 import * as browsersRepo from '../db/repos/browsers.repo'
-import * as settingsRepo from '../db/repos/settings.repo'
 import { detectBrowsers } from '../services/browser-detector'
+import { getSettings, updateSettings } from '../services/settings-service'
 import { getUserDataDir } from '../utils/paths'
-import * as log from '../utils/log'
 import { wrapHandler } from './wrap'
-
-const SETTINGS_KEY = 'appSettings'
-const DEFAULT_SETTINGS: AppSettings = { theme: 'dark' }
-
-function getSettings(): AppSettings {
-  const stored = settingsRepo.get<unknown>(SETTINGS_KEY, {})
-  try {
-    return { ...DEFAULT_SETTINGS, ...validateSettingsPatch(stored) }
-  } catch {
-    log.warn('[settings] Giá trị lưu trong DB không hợp lệ, dùng mặc định.')
-    return { ...DEFAULT_SETTINGS }
-  }
-}
 
 function notImplemented(): never {
   throw new AppError('UNKNOWN', { err: 'Chưa triển khai' })
@@ -55,7 +40,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
 
   // Browsers — thật.
   ipcMain.handle(IPC.browsers.detect, wrapHandler(detectAndNotify))
-  ipcMain.handle(IPC.browsers.list, wrapHandler(() => browsersRepo.list()))
+  ipcMain.handle(
+    IPC.browsers.list,
+    wrapHandler(() => browsersRepo.list())
+  )
 
   // Profiles / Proxies — stub, làm ở S09 / S11.
   ipcMain.handle(IPC.profiles.list, wrapHandler(notImplemented))
@@ -73,7 +61,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   ipcMain.handle(IPC.proxies.test, wrapHandler(notImplemented))
 
   // App — thật.
-  ipcMain.handle(IPC.app.getVersion, wrapHandler(() => app.getVersion()))
+  ipcMain.handle(
+    IPC.app.getVersion,
+    wrapHandler(() => app.getVersion())
+  )
   ipcMain.handle(
     IPC.app.openDataFolder,
     wrapHandler(async () => {
@@ -81,16 +72,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
       if (error) throw new AppError('UNKNOWN', { err: error })
     })
   )
-  ipcMain.handle(IPC.app.getSettings, wrapHandler(() => getSettings()))
   ipcMain.handle(
-    IPC.app.setSettings,
-    wrapHandler((input: unknown) => {
-      const patch = validateSettingsPatch(input)
-      const merged: AppSettings = { ...getSettings(), ...patch }
-      settingsRepo.set(SETTINGS_KEY, merged)
-      return merged
-    })
+    IPC.app.getSettings,
+    wrapHandler(() => getSettings())
   )
+  ipcMain.handle(IPC.app.setSettings, wrapHandler(updateSettings))
 
   // Window — thật; bỏ qua nếu cửa sổ null/destroyed.
   ipcMain.handle(

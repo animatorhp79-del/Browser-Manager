@@ -1,0 +1,43 @@
+import { create } from 'zustand'
+import { EVENTS } from '@shared/ipc'
+import type { BrowserInfo } from '@shared/types'
+
+interface BrowserState {
+  browsers: BrowserInfo[]
+  loading: boolean
+  load: () => Promise<void>
+  redetect: () => Promise<void>
+}
+
+export const useBrowserStore = create<BrowserState>((set) => ({
+  browsers: [],
+  loading: false,
+
+  load: async () => {
+    set({ loading: true })
+    try {
+      set({ browsers: await window.api.browsers.list() })
+    } catch (err) {
+      console.error('[browsers] Không đọc được danh sách trình duyệt:', err)
+    } finally {
+      set({ loading: false })
+    }
+  },
+
+  redetect: async () => {
+    set({ loading: true })
+    try {
+      set({ browsers: await window.api.browsers.detect() })
+    } catch (err) {
+      console.error('[browsers] Không kiểm tra lại được trình duyệt:', err)
+    } finally {
+      set({ loading: false })
+    }
+  }
+}))
+
+// Detect lúc khởi động chạy song song với hiển thị cửa sổ; main gửi
+// browsers:updated khi xong nên UI không kẹt ở trạng thái cũ trong DB.
+window.api.on(EVENTS.browsersUpdated, (browsers) => {
+  useBrowserStore.setState({ browsers })
+})
