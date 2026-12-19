@@ -1,8 +1,11 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
+import { EVENTS } from '@shared/ipc'
 import { matchesSearch } from '@shared/search'
 import type { CreateProfileInput, Profile, ProfileStatus, UpdateProfileInput } from '@shared/types'
 import { toastError } from '../lib/errors'
+import { STRINGS } from '../lib/strings'
+import { pushToast } from './useToastStore'
 import { useUIStore } from './useUIStore'
 
 interface ProfileState {
@@ -10,12 +13,18 @@ interface ProfileState {
   loading: boolean
   /** Profile đang xoá (file bị khoá thì mất ~2 giây): card khoá nút trong lúc chờ. */
   deletingIds: ReadonlySet<string>
-  /** Trạng thái chạy realtime — S15 nối process monitor, tạm thời rỗng. */
+  /** Trạng thái chạy realtime từ main (S14 registry; S15 polling mở rộng). */
   statuses: Record<string, ProfileStatus>
   load: () => Promise<void>
   create: (input: CreateProfileInput) => Promise<Profile>
   update: (id: string, patch: UpdateProfileInput) => Promise<Profile>
   remove: (id: string) => Promise<boolean>
+  /** Mở profile; thành công toast + trả true, lỗi toastError + trả false (modal giữ nguyên). */
+  launch: (
+    profile: Profile,
+    browserName: string,
+    options: { incognito: boolean; blockLocation: boolean }
+  ) => Promise<boolean>
 }
 
 /** Lỗi validation do form hiển thị dưới đúng field, không bắn toast trùng. */
@@ -39,6 +48,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     set({ loading: true })
     try {
       set({ profiles: await window.api.profiles.list() })
+      // Trạng thái chạy lúc khởi động (profile mở từ trước khi renderer nạp lại).
+      try {
+        set({ statuses: await window.api.profiles.statuses() })
+      } catch (err) {
+        console.error('[profiles] Không đọc được trạng thái chạy:', err)
+      }
     } catch (err) {
       toastError(err)
     } finally {
@@ -87,8 +102,49 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       deletingIds.delete(id)
       set({ deletingIds })
     }
+  },
+
+  launch: async (profile, browserName, options) => {
+    try {
+      const { pid } = await window.api.profiles.launch({
+        profileId: profile.id,
+        incognito: options.incognito,
+        blockLocation: options.blockLocation
+      })
+      // Cập nhật ngay, không chờ event (event status-changed cũng sẽ tới).
+      set({
+        statuses: {
+          ...get().statuses,
+          [profile.id]: { profileId: profile.id, running: true, pid }
+        },
+        profiles: get().profiles.map((item) =>
+          item.id === profile.id ? { ...item, lastLaunchedAt: new Date().toISOString() } : item
+        )
+      })
+      pushToast({
+        type: 'success',
+        title: STRINGS.launch.openedToast(profile.name),
+        message: STRINGS.launch.openedDetail(
+          browserName,
+          pid,
+          options.incognito,
+          options.blockLocation
+        )
+      })
+      return true
+    } catch (err) {
+      toastError(err)
+      return false
+    }
   }
 }))
+
+// Realtime: main báo mỗi khi profile mở/đóng (child exit ở S14, polling ở S15).
+window.api.on(EVENTS.profileStatusChanged, (status) => {
+  useProfileStore.setState((state) => ({
+    statuses: { ...state.statuses, [status.profileId]: status }
+  }))
+})
 
 /**
  * Danh sách đã lọc theo trình duyệt / trạng thái / từ khoá.

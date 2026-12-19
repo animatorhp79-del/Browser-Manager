@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn'
 import { toastError } from '../../lib/errors'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing } from '../../stores/useBrowserStore'
+import { useProfileStore } from '../../stores/useProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
 import { Button } from '../ui/Button'
@@ -37,6 +38,7 @@ export function ProfileCard({
   ref
 }: ProfileCardProps): React.JSX.Element {
   const openModal = useUIStore((state) => state.openModal)
+  const launch = useProfileStore((state) => state.launch)
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
   const browserName = browser?.displayName ?? STRINGS.browserNames[profile.browserId]
 
@@ -140,8 +142,20 @@ export function ProfileCard({
             <Button
               leftIcon={<Play className="h-3.5 w-3.5" />}
               disabled={browserMissing || deleting}
-              title={browserMissing ? STRINGS.profile.browserNotInstalled : undefined}
-              onClick={() => openModal('launch', profile)}
+              title={
+                browserMissing ? STRINGS.profile.browserNotInstalled : STRINGS.launch.shiftClickHint
+              }
+              onClick={(event) => {
+                // Shift+click: mở ngay với tuỳ chọn mặc định, bỏ qua modal.
+                if (event.shiftKey) {
+                  void launch(profile, browserName, {
+                    incognito: profile.incognitoDefault,
+                    blockLocation: profile.blockLocationDefault
+                  })
+                } else {
+                  openModal('launch', profile)
+                }
+              }}
               className="flex-1"
             >
               {STRINGS.profile.open}

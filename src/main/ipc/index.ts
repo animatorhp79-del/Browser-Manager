@@ -12,7 +12,9 @@ import {
   listProfiles,
   updateProfile
 } from '../services/profile-service'
+import { launchProfile, setLaunchNotifier } from '../services/browser-launcher'
 import { createProxy, deleteProxy, listProxies, updateProxy } from '../services/proxy-service'
+import * as runtimeRegistry from '../services/runtime-registry'
 import { testProxy, testProxyDraft } from '../services/proxy-tester'
 import { getSettings, updateSettings } from '../services/settings-service'
 import { getUserDataDir } from '../utils/paths'
@@ -55,7 +57,19 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     wrapHandler(() => browsersRepo.list())
   )
 
-  // Profiles — thật (S09); launch/close/statuses vẫn stub tới S14/S15.
+  // Registry trạng thái chạy → event realtime cho renderer (S14; S15 polling mở rộng).
+  runtimeRegistry.onRuntimeChanged((change) => {
+    sendEvent(EVENTS.profileStatusChanged, {
+      profileId: change.profileId,
+      running: change.running,
+      pid: change.pid
+    })
+  })
+  setLaunchNotifier((profileId, pid) => {
+    sendEvent(EVENTS.profileLaunched, { profileId, pid })
+  })
+
+  // Profiles — thật (S09 CRUD, S14 launch/statuses); close vẫn stub tới S15.
   ipcMain.handle(
     IPC.profiles.list,
     wrapHandler((filter: unknown) => listProfiles(filter))
@@ -76,9 +90,15 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     IPC.profiles.delete,
     wrapHandler((id: unknown) => deleteProfile(id))
   )
-  ipcMain.handle(IPC.profiles.launch, wrapHandler(notImplemented))
+  ipcMain.handle(
+    IPC.profiles.launch,
+    wrapHandler((opts: unknown) => launchProfile(opts))
+  )
   ipcMain.handle(IPC.profiles.close, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.profiles.statuses, wrapHandler(notImplemented))
+  ipcMain.handle(
+    IPC.profiles.statuses,
+    wrapHandler(() => runtimeRegistry.statuses())
+  )
 
   // Proxies — thật (S11 CRUD, S12 test/testDraft).
   // Chỉ trả Proxy công khai (hasPassword), không bao giờ gửi password/passwordEnc (D7).

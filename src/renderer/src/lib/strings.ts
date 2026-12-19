@@ -168,7 +168,37 @@ export const STRINGS = {
       OTHER: 'Không thể kết nối proxy'
     } satisfies Record<ProxyTestErrorCode, string>
   },
-  launch: {},
+  launch: {
+    title: (name: string): string => `Mở profile "${name}"`,
+    browserLabel: 'Trình duyệt',
+    proxyLabel: 'Proxy',
+    noProxy: 'Không dùng proxy',
+    proxyMissing: 'Proxy không còn tồn tại — sẽ mở không proxy',
+    browserNotInstalled: (name: string): string =>
+      `${name} chưa được cài đặt trên máy tính. Hãy cài trình duyệt rồi thử lại.`,
+    incognitoTitle: 'Mở ở chế độ ẩn danh',
+    incognitoDesc: 'Không lưu lịch sử và cookie sau khi đóng',
+    blockLocationTitle: 'Chặn truy cập vị trí',
+    blockLocationDesc: 'Chặn website đọc GPS',
+    openNow: 'Mở ngay',
+    cancel: 'Huỷ',
+    openedToast: (name: string): string => `Profile "${name}" đã mở`,
+    openedDetail: (
+      browserName: string,
+      pid: number,
+      incognito: boolean,
+      blockLocation: boolean
+    ): string =>
+      [
+        browserName,
+        `PID ${pid}`,
+        incognito ? 'Ẩn danh' : undefined,
+        blockLocation ? 'Chặn vị trí' : undefined
+      ]
+        .filter((part) => part !== undefined)
+        .join(' • '),
+    shiftClickHint: 'Bấm Mở để chọn tuỳ chọn • Shift + bấm để mở ngay với tuỳ chọn mặc định'
+  },
   toast: {
     close: 'Đóng thông báo'
   },
@@ -239,6 +269,7 @@ export const STRINGS = {
       blockLocationDefault: 'Chặn vị trí',
       clearPassword: 'Xoá mật khẩu',
       proxyId: 'Proxy',
+      profileId: 'Profile',
       userDataDir: 'Thư mục dữ liệu',
       id: 'Mã',
       search: 'Tìm kiếm'

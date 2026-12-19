@@ -5,6 +5,7 @@ import {
   type AppSettings,
   type BrowserId,
   type CreateProfileInput,
+  type LaunchOptions,
   type ProxyInput,
   type UpdateProfileInput
 } from './types'
@@ -129,4 +130,17 @@ export function validateSettingsPatch(input: unknown): Partial<AppSettings> {
   if (input.theme === undefined) return {}
   checkOneOf(input.theme, ['dark', 'light'], 'theme')
   return { theme: input.theme as AppSettings['theme'] }
+}
+
+/** Tuỳ chọn mở profile (S14): profileId bắt buộc, incognito/blockLocation phải là boolean. */
+export function validateLaunchOptions(input: unknown): LaunchOptions {
+  if (!isRecord(input)) fail('input')
+  if (typeof input.profileId !== 'string' || input.profileId.length === 0) fail('profileId')
+  checkBoolean(input.incognito, 'incognito')
+  checkBoolean(input.blockLocation, 'blockLocation')
+  return {
+    profileId: input.profileId,
+    incognito: input.incognito as boolean,
+    blockLocation: input.blockLocation as boolean
+  }
 }

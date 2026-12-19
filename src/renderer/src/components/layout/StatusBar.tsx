@@ -3,13 +3,16 @@ import { AlertTriangle } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
+import { useProfileStore } from '../../stores/useProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { FOCUS_RING } from '../ui/focusRing'
 
-/** Status bar 28px (UI_SPEC 4.5, REVIEW B8). Số profile đang mở tạm 0 tới S15. */
+/** Status bar 28px (UI_SPEC 4.5, REVIEW B8). Số profile đang mở từ registry S14. */
 export function StatusBar(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
+  const statuses = useProfileStore((state) => state.statuses)
+  const runningCount = Object.values(statuses).filter((status) => status.running).length
   const [version, setVersion] = useState('')
 
   useEffect(() => {
@@ -44,7 +47,7 @@ export function StatusBar(): React.JSX.Element {
           )}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
-          {STRINGS.statusBar.runningCount(0)}
+          {STRINGS.statusBar.runningCount(runningCount)}
         </button>
         {missingText !== '' && (
           <>

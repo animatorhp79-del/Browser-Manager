@@ -3,6 +3,7 @@ import { Header } from './components/layout/Header'
 import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
 import { TitleBar } from './components/layout/TitleBar'
+import { LaunchModal } from './components/profile/LaunchModal'
 import { ProfileGrid } from './components/profile/ProfileGrid'
 import { ProfileModal } from './components/profile/ProfileModal'
 import { ProxyManagerModal } from './components/proxy/ProxyManagerModal'
@@ -51,7 +52,7 @@ function App(): React.JSX.Element {
 
   // Ctrl+N mở tạo profile, chỉ khi không có modal/confirm nào đang mở.
   // Hỏi modal-stack (cái đang hiện thật) chứ không hỏi useUIStore.modal: loại modal
-  // chưa có giao diện (launch/proxy/settings) sẽ kẹt trong store và làm chết phím tắt.
+  // chưa có giao diện (proxy/settings) sẽ kẹt trong store và làm chết phím tắt.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
@@ -78,6 +79,7 @@ function App(): React.JSX.Element {
       </div>
       <StatusBar />
       <ProfileModal />
+      <LaunchModal />
       <ProxyManagerModal />
       <ToastStack />
       <ConfirmHost />
