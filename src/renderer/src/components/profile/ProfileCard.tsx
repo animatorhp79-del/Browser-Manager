@@ -45,6 +45,14 @@ export function ProfileCard({
   const browserMissing = browser !== undefined && isBrowserMissing(browser)
   const browserName = browser?.displayName ?? STRINGS.browserNames[profile.browserId]
 
+  // Hiện cả khi proxy đã bị đổi/xoá: browser đang chạy vẫn trỏ vào forwarder cũ đã mất.
+  const proxyLostBadge = proxyLost ? (
+    <Badge variant="warning" className="shrink-0">
+      <AlertTriangle className="h-3 w-3" />
+      <span title={STRINGS.profile.proxyLostHint}>{STRINGS.profile.proxyLostBadge}</span>
+    </Badge>
+  ) : null
+
   return (
     <motion.div
       ref={ref}
@@ -99,18 +107,16 @@ export function ProfileCard({
               {proxy.host}:{proxy.port}
             </span>
             <ProxyBadge type={proxy.type} className="shrink-0" />
-            {proxyLost && (
-              <Badge variant="warning" className="shrink-0">
-                <AlertTriangle className="h-3 w-3" />
-                <span title={STRINGS.profile.proxyLostHint}>{STRINGS.profile.proxyLostBadge}</span>
-              </Badge>
-            )}
+            {proxyLostBadge}
           </div>
         ) : profile.proxyId === null ? (
           <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-muted)]">
             <Globe className="h-3.5 w-3.5 shrink-0" />
             <span>{STRINGS.profile.noProxy}</span>
+            {proxyLostBadge}
           </div>
+        ) : proxyLostBadge !== null ? (
+          <div className="mt-3 flex items-center">{proxyLostBadge}</div>
         ) : (
           // Proxy đã bị xoá: không hiện thông tin proxy cũ, giữ chiều cao card.
           <div aria-hidden="true" className="mt-3 h-5" />

@@ -206,6 +206,17 @@ export function ProxyForm({
       showErrors({ username: STRINGS.proxy.fieldErrors.username })
       return null
     }
+    // Hai trường hợp forwarder chắc chắn từ chối lúc mở profile (S16) → báo ngay ở form.
+    if (hasPassword && values.type === 'socks4') {
+      setAuthOpen(true)
+      showErrors({ password: STRINGS.proxy.socks4Password })
+      return null
+    }
+    if ((values.type === 'http' || values.type === 'https') && values.username.includes(':')) {
+      setAuthOpen(true)
+      showErrors({ username: STRINGS.proxy.usernameColon })
+      return null
+    }
     setErrors({})
     return input
   }

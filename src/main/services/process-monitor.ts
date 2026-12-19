@@ -1,6 +1,5 @@
 import type { Profile } from '@shared/types'
 import * as profilesRepo from '../db/repos/profiles.repo'
-import * as proxiesRepo from '../db/repos/proxies.repo'
 import * as log from '../utils/log'
 import { getForwarder, stopForwarder } from './proxy-forwarder'
 import { isPidAlive } from '../utils/process'
@@ -118,18 +117,20 @@ function reconcile(found: ScannedBrowserProcess[] | null): void {
       }
       foundProfileIds.add(profileId)
       missCounts.delete(profileId)
-      // Profile mồ côi (chưa có trong registry, app vừa restart) mà dùng proxy
-      // xác thực: forwarder đã mất theo app cũ → báo mất proxy (REVIEW C6).
-      // Profile do chính app mở thì forwarder còn đó, không báo.
-      if (!registry.get(profileId) && !getForwarder(profileId) && profile.proxyId !== null) {
-        const proxy = proxiesRepo.get(profile.proxyId)
-        if (proxy?.username && !proxyLostIds.has(profileId)) {
-          proxyLostIds.add(profileId)
-          log.warn(
-            `[monitor] Profile ${profileId} đang chạy mồ côi với proxy xác thực — forwarder đã mất, cần đóng và mở lại`
-          )
-          proxyLostNotifier?.(profileId)
-        }
+      // Profile mồ côi (chưa có trong registry, app vừa restart) được mở qua forwarder:
+      // forwarder đã mất theo app cũ → báo mất proxy (REVIEW C6). Xét theo dòng lệnh của
+      // browser, không theo proxy trong DB: người dùng có thể đã đổi proxy sau khi mở.
+      if (
+        proc.viaForwarder &&
+        !registry.get(profileId) &&
+        !getForwarder(profileId) &&
+        !proxyLostIds.has(profileId)
+      ) {
+        proxyLostIds.add(profileId)
+        log.warn(
+          `[monitor] Profile ${profileId} đang chạy mồ côi với proxy xác thực — forwarder đã mất, cần đóng và mở lại`
+        )
+        proxyLostNotifier?.(profileId)
       }
       if (getForwarder(profileId)) proxyLostIds.delete(profileId)
       // Chưa có trong registry → profile mồ côi (app vừa restart) attach;

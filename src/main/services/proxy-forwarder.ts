@@ -27,6 +27,20 @@ interface ForwarderEntry {
   label: string
 }
 
+const LOG_REPEAT_MS = 60_000
+
+/**
+ * proxy-chain chỉ báo lỗi upstream (sai mật khẩu, không nối được…) qua log() khi verbose, mà
+ * verbose thì in cả tên miền từng request. Lọc lấy đúng dòng lỗi; lỗi giống nhau mỗi phút 1 dòng.
+ */
+class ForwarderServer extends Server {
+  onFailure: ((message: string) => void) | null = null
+
+  override log(_connectionId: unknown, text: string): void {
+    if (/^(?:Failed to |Request failed)/.test(text)) this.onFailure?.(text.split('\n')[0])
+  }
+}
+
 const forwarders = new Map<string, ForwarderEntry>()
 
 /** Host có dấu → punycode trước khi ghép URL. IPv6 giữ ngoặc vuông. */
@@ -70,6 +84,13 @@ export async function startForwarder(
     })
   }
 
+  // Basic auth dùng ":" để ngăn username với mật khẩu nên proxy HTTP không nhận được username này.
+  if ((upstream.type === 'http' || upstream.type === 'https') && upstream.username.includes(':')) {
+    throw new AppError('PROXY_FORWARDER_FAILED', {
+      reason: 'Username của proxy HTTP/HTTPS không được chứa dấu ":"'
+    })
+  }
+
   // Forwarder sót của lần mở trước (nếu có) → đóng cái cũ trước.
   await stopForwarder(profileId)
 
@@ -80,20 +101,22 @@ export async function startForwarder(
     `${encodeURIComponent(upstream.password)}@${host}:${upstream.port}`
   const label = `${upstream.type}://***@${host}:${upstream.port}`
 
-  const server = new Server({
+  const server = new ForwarderServer({
     port: 0,
     // CHỈ bind 127.0.0.1: máy khác trong LAN không dùng ké được proxy này.
     host: '127.0.0.1',
     verbose: false,
     prepareRequestFunction: () => ({ upstreamProxyUrl })
   })
-  // Lỗi từng request (upstream sai mật khẩu, không nối được…) không được làm
-  // sập main; log đã che mật khẩu. Trang trong browser tự báo lỗi proxy.
-  server.on('requestFailed', ({ error }: { error: Error }) => {
-    log.warn(
-      `[forwarder] Profile ${profileId} request qua ${label} lỗi: ${redact(error.message, upstream.password)}`
-    )
-  })
+  // Lỗi từng request không làm sập main; trang trong browser tự báo lỗi proxy.
+  const lastLogged = new Map<string, number>()
+  server.onFailure = (message) => {
+    const now = Date.now()
+    if (now - (lastLogged.get(message) ?? -Infinity) < LOG_REPEAT_MS) return
+    if (lastLogged.size > 50) lastLogged.clear()
+    lastLogged.set(message, now)
+    log.warn(`[forwarder] Profile ${profileId} qua ${label}: ${redact(message, upstream.password)}`)
+  }
 
   try {
     await server.listen()

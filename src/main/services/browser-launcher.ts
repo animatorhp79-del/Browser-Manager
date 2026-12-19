@@ -3,6 +3,7 @@ import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { domainToASCII } from 'node:url'
 import { AppError } from '@shared/errors'
+import { FORWARDER_SWITCH } from '@shared/process-scan'
 import { validateLaunchOptions } from '@shared/validation'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import * as profilesRepo from '../db/repos/profiles.repo'
@@ -189,6 +190,8 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
     }
 
     const args = buildArgs(profile.userDataDir, opts.incognito, proxyServer)
+    // Để lần mở app sau biết browser này đang trỏ vào forwarder đã mất (C6).
+    if (forwarderStarted) args.push(FORWARDER_SWITCH)
     let child: ChildProcess
     try {
       child = await spawnBrowser(browser.exePath, args)

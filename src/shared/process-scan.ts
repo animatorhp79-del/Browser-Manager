@@ -8,7 +8,15 @@ export interface ScannedBrowserProcess {
   pid: number
   name: string
   userDataDir: string
+  /** Browser được mở qua local forwarder của app (proxy có xác thực). */
+  viaForwarder: boolean
 }
+
+/**
+ * Cờ đánh dấu launcher thêm vào khi mở qua forwarder; Chromium bỏ qua switch lạ. Không suy từ
+ * --proxy-server=http://127.0.0.1:… được vì người dùng có thể tự chạy proxy trên máy.
+ */
+export const FORWARDER_SWITCH = '--bm-proxy-forwarder'
 
 /** Chuẩn hoá đường dẫn để so sánh: resolve + bỏ dấu \ cuối + lowercase (AGENTS 4b.5). */
 export function normalizePathKey(dir: string): string {
@@ -79,7 +87,12 @@ export function parseScanOutput(text: string, profilesBaseDir: string): ScannedB
     if (!isPathInside(userDataDir, profilesBaseDir)) continue
     if (seenPids.has(pid)) continue
     seenPids.add(pid)
-    result.push({ pid, name, userDataDir })
+    result.push({
+      pid,
+      name,
+      userDataDir,
+      viaForwarder: commandLine.split(/[\s"]+/).includes(FORWARDER_SWITCH)
+    })
   }
   return result
 }

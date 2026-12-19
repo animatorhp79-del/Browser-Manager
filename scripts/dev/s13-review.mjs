@@ -62,13 +62,15 @@ const send = (method, params = {}) =>
     ws.send(JSON.stringify({ id: seq, method, params }))
   })
 async function ev(expression) {
-  const r = (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }))
-    .result
+  const r = (
+    await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  ).result
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description)
   return r.result.value
 }
 async function until(expression, ms = 5000) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await ev(expression)) return true
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(50))
+    if (await ev(expression)) return true
   return false
 }
 async function key(k, code, vk, text) {
@@ -87,7 +89,9 @@ const field = (label) =>
 const val = (label) => ev(`${field(label)}?.value ?? null`)
 const focus = (label) => ev(`(() => { const e = ${field(label)}; e.focus(); e.select() })()`)
 const click = (text, scope = FORM) =>
-  ev(`[...${scope}.querySelectorAll('button')].find((b) => b.textContent.trim() === '${text}')?.click()`)
+  ev(
+    `[...${scope}.querySelectorAll('button')].find((b) => b.textContent.trim() === '${text}')?.click()`
+  )
 const paste = async (text) => {
   await focus('Host')
   // Trả true nếu form tự tách (preventDefault).
@@ -96,7 +100,12 @@ const paste = async (text) => {
     return !${field('Host')}.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }))
   })()`)
 }
-const values = async () => [await val('Host'), await val('Port'), await val('Username'), await val('Password')]
+const values = async () => [
+  await val('Host'),
+  await val('Port'),
+  await val('Username'),
+  await val('Password')
+]
 const fresh = async () => {
   await click('Huỷ')
   await sleep(100)
@@ -106,7 +115,9 @@ const visible = (expr) =>
     const a = e.getBoundingClientRect(), p = ${FORM}.parentElement.getBoundingClientRect()
     return a.top >= p.top - 1 && a.bottom <= p.bottom + 1 })()`)
 const openManager = () =>
-  ev(`[...document.querySelectorAll('button')].find((x) => x.textContent.includes('Quản lý proxy')).click()`)
+  ev(
+    `[...document.querySelectorAll('button')].find((x) => x.textContent.includes('Quản lý proxy')).click()`
+  )
 
 try {
   await connect()
@@ -120,13 +131,21 @@ try {
   await type('1.2.3.4:3128')
   await key('Tab', 'Tab', 9)
   await sleep(100)
-  check('gõ tay "1.2.3.4:3128" rồi Tab → host và cổng đúng', (await val('Host')) === '1.2.3.4' && (await val('Port')) === '3128', await values())
+  check(
+    'gõ tay "1.2.3.4:3128" rồi Tab → host và cổng đúng',
+    (await val('Host')) === '1.2.3.4' && (await val('Port')) === '3128',
+    await values()
+  )
   await fresh()
   await focus('Host')
   await type('1.2.3.4:3128:me:pa:ss')
   await key('Tab', 'Tab', 9)
   await sleep(100)
-  check('gõ tay cả user:pass', JSON.stringify(await values()) === JSON.stringify(['1.2.3.4', '3128', 'me', 'pa:ss']), await values())
+  check(
+    'gõ tay cả user:pass',
+    JSON.stringify(await values()) === JSON.stringify(['1.2.3.4', '3128', 'me', 'pa:ss']),
+    await values()
+  )
   await fresh()
 
   // --- Dán ---
@@ -140,12 +159,48 @@ try {
   for (const [text, want] of pasted) {
     await paste(text)
     await sleep(100)
-    check(`dán ${JSON.stringify(text)}`, JSON.stringify(await values()) === JSON.stringify(want), await values())
+    check(
+      `dán ${JSON.stringify(text)}`,
+      JSON.stringify(await values()) === JSON.stringify(want),
+      await values()
+    )
     await fresh()
   }
-  for (const text of ['abc', 'ftp://1.2.3.4:80', '1.2.3.4:cong', '1.2.3.4:99999', '1.1.1.1:80:a:b\n2.2.2.2:80:c:d'])
-    check(`dán ${JSON.stringify(text)} → không tự điền`, (await paste(text)) === false, await values())
+  for (const text of [
+    'abc',
+    'ftp://1.2.3.4:80',
+    '1.2.3.4:cong',
+    '1.2.3.4:99999',
+    '1.1.1.1:80:a:b\n2.2.2.2:80:c:d'
+  ])
+    check(
+      `dán ${JSON.stringify(text)} → không tự điền`,
+      (await paste(text)) === false,
+      await values()
+    )
   await fresh()
+
+  // --- Cấu hình forwarder không dùng được → chặn ở form (S16) ---
+  for (const [text, message] of [
+    ['socks4://u:p@1.2.3.4:1080', 'SOCKS4 không hỗ trợ mật khẩu'],
+    ['http://a%3Ab:p@1.2.3.4:81', 'không được chứa dấu ":"']
+  ]) {
+    await paste(text)
+    await sleep(100)
+    await focus('Tên')
+    await type('P')
+    await click('Lưu')
+    await sleep(300)
+    check(
+      `lưu ${text} → báo lỗi ngay ở form`,
+      (await ev(`${FORM}.textContent`)).includes(message) &&
+        (await ev(`window.api.proxies.list().then((l) => l.length)`)) === 0,
+      await values()
+    )
+    await fresh()
+    if (await ev(`!!${CONFIRM}`)) await click('Bỏ thay đổi', CONFIRM)
+    await sleep(100)
+  }
 
   // --- Cổng phải là chữ số ---
   await focus('Tên')
@@ -156,18 +211,26 @@ try {
   await type('1e3')
   await click('Lưu')
   await sleep(300)
-  check('cổng "1e3" bị từ chối', (await ev(`window.api.proxies.list().then((l) => l.length)`)) === 0)
+  check(
+    'cổng "1e3" bị từ chối',
+    (await ev(`window.api.proxies.list().then((l) => l.length)`)) === 0
+  )
 
   // --- Kết quả test và lỗi phải nhìn thấy được trong khung cuộn ---
   await focus('Port')
   await type(String(PORT))
-  await ev(`[...${FORM}.querySelectorAll('button')].find((b) => b.textContent.includes('Xác thực'))?.click()`)
+  await ev(
+    `[...${FORM}.querySelectorAll('button')].find((b) => b.textContent.includes('Xác thực'))?.click()`
+  )
   await sleep(100)
   await click('Test kết nối')
   const banner = `[...${FORM}.querySelectorAll('[role=alert]')].find((e) => e.textContent.includes('thành công'))`
   check('test ok', await until(`!!${banner}`, 9000))
   await sleep(200)
-  check('mở khu Xác thực: kết quả test vẫn nhìn thấy, không nằm dưới nếp cuộn', await visible(banner))
+  check(
+    'mở khu Xác thực: kết quả test vẫn nhìn thấy, không nằm dưới nếp cuộn',
+    await visible(banner)
+  )
   if (process.argv[2]) {
     const shot = await send('Page.captureScreenshot', { format: 'png' })
     writeFileSync(join(process.argv[2], 's13-review.png'), Buffer.from(shot.result.data, 'base64'))
@@ -177,12 +240,20 @@ try {
   await ev(`(${FORM}.parentElement.scrollTop = 9999)`)
   await click('Lưu')
   await sleep(300)
-  check('lưu thiếu tên: cuộn tới ô lỗi', await visible(`[...${FORM}.querySelectorAll('p,span,div')].find((e) => e.children.length === 0 && e.textContent.startsWith('Tên proxy không được'))`))
+  check(
+    'lưu thiếu tên: cuộn tới ô lỗi',
+    await visible(
+      `[...${FORM}.querySelectorAll('p,span,div')].find((e) => e.children.length === 0 && e.textContent.startsWith('Tên proxy không được'))`
+    )
+  )
 
   // --- Đóng modal khi đang sửa dở ---
   await type('Dở')
   await key('Escape', 'Escape', 27)
-  check('Esc khi sửa dở → hỏi bỏ thay đổi', await until(`${CONFIRM}?.textContent.includes('Bỏ thay đổi chưa lưu') ?? false`, 1000))
+  check(
+    'Esc khi sửa dở → hỏi bỏ thay đổi',
+    await until(`${CONFIRM}?.textContent.includes('Bỏ thay đổi chưa lưu') ?? false`, 1000)
+  )
   if (await ev(`!!${CONFIRM}`)) {
     await click('Huỷ', CONFIRM)
     await until(`!${CONFIRM}`)
@@ -194,7 +265,11 @@ try {
     await key('Enter', 'Enter', 13, '\r')
     await sleep(500)
     const list = await ev(`window.api.proxies.list()`)
-    check('Enter trong ô Host → tách rồi lưu', list[0]?.host === '127.0.0.1' && list[0]?.port === PORT, list)
+    check(
+      'Enter trong ô Host → tách rồi lưu',
+      list[0]?.host === '127.0.0.1' && list[0]?.port === PORT,
+      list
+    )
     await key('Escape', 'Escape', 27)
     check('đã lưu, Esc → đóng luôn không hỏi', await until(`!${MANAGER} && !${CONFIRM}`, 1500))
   }

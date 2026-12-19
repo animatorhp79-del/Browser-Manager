@@ -163,6 +163,8 @@ export const STRINGS = {
       password: 'Mật khẩu không hợp lệ.',
       clearPassword: 'Tuỳ chọn xoá mật khẩu không hợp lệ.'
     } as Record<string, string>,
+    socks4Password: 'SOCKS4 không hỗ trợ mật khẩu. Hãy xoá mật khẩu hoặc chọn SOCKS5.',
+    usernameColon: 'Username của proxy HTTP/HTTPS không được chứa dấu ":".',
     // Mã lỗi test proxy (REVIEW D12) → tiếng Việt; S13 hiển thị kèm detail nếu cần.
     testErrors: {
       REFUSED: 'Proxy từ chối kết nối',
