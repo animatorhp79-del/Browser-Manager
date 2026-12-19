@@ -27,7 +27,7 @@ export function EmptyState({
       <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-[var(--text-muted)] opacity-60 [&>svg]:h-10 [&>svg]:w-10">
         {icon}
       </div>
-      <h3 className="text-xl font-semibold text-[var(--text-primary)]">{title}</h3>
+      <h3 className="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">{title}</h3>
       {description !== undefined && (
         <p className="mt-2 max-w-sm text-base text-[var(--text-muted)]">{description}</p>
       )}

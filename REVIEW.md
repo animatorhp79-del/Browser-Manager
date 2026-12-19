@@ -79,6 +79,9 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 | B8 | Status bar "3 profiles đang mở" (lai tiếng Anh) | **"3 profile đang mở"** — tiếng Việt không thêm "s" |
 | B9 | Prefix IPC chỉ có `browsers/profiles/proxies/app` nhưng title bar cần min/max/close | Thêm prefix **`window:*`** |
 | B10 | i18n "có hỗ trợ" nhưng không có spec | v1 **chỉ tiếng Việt**, gom chuỗi vào `src/renderer/lib/strings.ts` để sau này dễ i18n |
+| B11 | UI_SPEC dùng `shadow-[var(--shadow-*)]` | **`shadow-sm` / `shadow-md` / `shadow-lg` / `shadow-glow`** (đã khai báo trong tailwind.config.js). Tailwind 3 hiểu `shadow-[var(--x)]` là màu bóng → không có bóng |
+| B12 | UI_SPEC dùng `bg-[var(--x)]/25`, `border-[var(--x)]/40` | **`bg-[color-mix(in_srgb,var(--x)_25%,transparent)]`** (tương tự cho border). Tailwind 3 không sinh CSS cho `[var(--x)]/N` |
+| B13 | Recipe UI_SPEC dùng `rounded-lg/xl/2xl` theo số mặc định Tailwind, lệch token mục 2.5 | Theo token: badge **`rounded-sm`** (6), nút/ô nhập/item/thẻ chọn **`rounded-md`** (10), card/panel **`rounded-lg`** (14), modal **`rounded-xl`** (20). KHÔNG dùng `rounded-2xl` |
 
 ---
 

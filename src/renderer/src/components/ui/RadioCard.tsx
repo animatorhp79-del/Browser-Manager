@@ -31,7 +31,7 @@ export function RadioCard<T>({
       disabled={disabled}
       onClick={() => onChange(value)}
       className={cn(
-        'relative flex flex-col items-center gap-1.5 rounded-lg border p-3 transition-all duration-150',
+        'relative flex flex-col items-center gap-1.5 rounded-md border p-3 transition-all duration-150',
         FOCUS_RING,
         selected
           ? 'border-[var(--accent-solid)] bg-[var(--accent-soft)]'

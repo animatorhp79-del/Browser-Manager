@@ -31,7 +31,7 @@ export function AlertBanner({
   return (
     <div
       role="alert"
-      className={cn('flex items-start gap-2 rounded-lg p-3 text-sm', VARIANTS[variant], className)}
+      className={cn('flex items-start gap-2 rounded-md p-3 text-sm', VARIANTS[variant], className)}
     >
       <span className="mt-0.5 shrink-0">{icon ?? defaultIcon}</span>
       <div className="min-w-0">

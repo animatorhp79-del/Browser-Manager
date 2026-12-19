@@ -47,7 +47,7 @@ function Section({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 shadow-[var(--shadow-sm)]">
+    <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 shadow-sm">
       <SectionLabel className="mb-4 px-0">{title}</SectionLabel>
       {children}
     </section>
@@ -271,7 +271,7 @@ function App(): React.JSX.Element {
             <AlertBanner variant="danger" title={S.alertDangerTitle} description={S.alertDangerDesc} />
             <AlertBanner variant="warning" title={S.alertWarningTitle} description={S.alertWarningDesc} />
             <AlertBanner variant="info" title={S.alertInfoTitle} description={S.alertInfoDesc} />
-            <div className="space-y-3 rounded-xl bg-[var(--bg-surface)] p-3">
+            <div className="space-y-3 rounded-lg bg-[var(--bg-surface)] p-3">
               <InfoRow icon={<Globe className="h-4 w-4" />} label={S.infoBrowser} value="Chrome 159.0.8154.110" />
               <InfoRow
                 label={S.infoPath}

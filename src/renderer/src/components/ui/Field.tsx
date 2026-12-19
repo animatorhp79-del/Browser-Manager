@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
-import { cn } from '../../lib/cn'
+import { useId, type ReactNode } from 'react'
+import { FieldIdContext } from './fieldContext'
 
 export interface FieldProps {
   label: ReactNode
   required?: boolean
+  /** Mặc định tự nối với Input/Textarea/Select bên trong; chỉ truyền khi control tự đặt id. */
   htmlFor?: string
   hint?: ReactNode
   className?: string
@@ -19,10 +20,12 @@ export function Field({
   className,
   children
 }: FieldProps): React.JSX.Element {
+  const autoId = useId()
+  const controlId = htmlFor ?? autoId
   return (
     <div className={className}>
       <label
-        htmlFor={htmlFor}
+        htmlFor={controlId}
         className="mb-2 block text-sm font-medium text-[var(--text-secondary)]"
       >
         {label}
@@ -32,9 +35,9 @@ export function Field({
           </span>
         )}
       </label>
-      {children}
+      <FieldIdContext.Provider value={controlId}>{children}</FieldIdContext.Provider>
       {hint !== undefined && (
-        <p className={cn('mt-1 text-sm text-[var(--text-muted)]')}>{hint}</p>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">{hint}</p>
       )}
     </div>
   )

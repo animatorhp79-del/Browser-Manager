@@ -31,7 +31,7 @@ export function CheckCard({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150',
+        'flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors duration-150',
         FOCUS_RING,
         checked
           ? 'border-[var(--accent-solid)] bg-[var(--accent-soft)]'

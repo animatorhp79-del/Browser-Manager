@@ -4,36 +4,44 @@
 interface ModalEntry {
   id: string
   zIndex: number
+  /** Phần tử nhận lại focus khi modal đóng. */
+  restoreTo: HTMLElement | null
 }
 
+const BASE_Z_INDEX = 50
 const stack: ModalEntry[] = []
-let seq = 0
 let scrollLockCount = 0
 let previousBodyOverflow: string | null = null
 
-/** Đăng ký modal vừa mở, trả z-index của nó. */
-export function registerModal(id: string): number {
-  seq += 1
-  const zIndex = 50 + seq * 10
-  stack.push({ id, zIndex })
+/** Đăng ký modal vừa mở, trả z-index của nó (luôn cao hơn modal đang trên cùng). */
+export function registerModal(id: string, restoreTo: HTMLElement | null): number {
+  const top = stack[stack.length - 1]
+  const zIndex = top === undefined ? BASE_Z_INDEX : top.zIndex + 1
+  stack.push({ id, zIndex, restoreTo })
   acquireScrollLock()
   return zIndex
 }
 
-export function unregisterModal(id: string): void {
+/**
+ * Gỡ modal, trả phần tử cần focus lại — null nếu còn modal khác đè lên.
+ * Khi modal dưới đóng trước/cùng lúc, modal trên kế thừa nơi trả focus vì
+ * nút đã mở nó (nằm trong modal dưới) sắp biến mất.
+ */
+export function unregisterModal(id: string, dialog: HTMLElement | null): HTMLElement | null {
   const index = stack.findIndex((entry) => entry.id === id)
-  if (index >= 0) {
-    stack.splice(index, 1)
-    releaseScrollLock()
+  if (index < 0) return null
+  const [removed] = stack.splice(index, 1)
+  releaseScrollLock()
+  if (index === stack.length) return removed.restoreTo
+  const above = stack[index]
+  if (above.restoreTo === null || dialog?.contains(above.restoreTo) === true) {
+    above.restoreTo = removed.restoreTo
   }
+  return null
 }
 
 export function isTopModal(id: string): boolean {
   return stack.length > 0 && stack[stack.length - 1].id === id
-}
-
-export function modalDepth(): number {
-  return stack.length
 }
 
 function acquireScrollLock(): void {

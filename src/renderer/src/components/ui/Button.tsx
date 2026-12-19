@@ -15,10 +15,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white shadow-[var(--shadow-glow)] hover:opacity-90 disabled:shadow-none',
+    'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white shadow-glow hover:opacity-90 disabled:shadow-none',
   ghost:
     'border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]',
-  danger: 'bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[var(--danger)]/25',
+  danger: 'bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[color-mix(in_srgb,var(--danger)_25%,transparent)]',
   link: 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
 }
 
@@ -48,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         onClick?.(e)
       }}
       className={cn(
-        'inline-flex items-center justify-center rounded-lg font-medium transition-all duration-150',
+        'inline-flex items-center justify-center rounded-md font-medium transition-all duration-150',
         FOCUS_RING,
         'disabled:cursor-not-allowed disabled:opacity-40',
         variant === 'link' ? 'gap-1.5 px-1 py-1 text-sm' : SIZES[size],

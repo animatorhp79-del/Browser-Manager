@@ -28,7 +28,7 @@ export function SegmentedControl<T>({
       role="group"
       aria-label={rest['aria-label']}
       className={cn(
-        'inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1',
+        'inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1',
         className
       )}
     >
@@ -41,7 +41,7 @@ export function SegmentedControl<T>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150',
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150',
               FOCUS_RING,
               active
                 ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'

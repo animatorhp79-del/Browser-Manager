@@ -23,6 +23,15 @@ module.exports = {
         xl: 'var(--r-xl)',
         full: 'var(--r-full)'
       },
+      // Bắt buộc dùng shadow-sm/md/lg/glow: Tailwind 3 hiểu shadow-[var(--x)] là MÀU bóng
+      // nên không vẽ ra bóng nào (REVIEW B11).
+      boxShadow: {
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+        glow: 'var(--shadow-glow)',
+        'glow-danger': '0 0 0 3px var(--danger-soft)'
+      },
       zIndex: {
         60: '60'
       }

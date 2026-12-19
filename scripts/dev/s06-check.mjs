@@ -1,6 +1,8 @@
 // Script kiểm tra tạm S06 (không đưa vào build): gọi DOM thật trong renderer qua CDP.
 // Chạy: electron . --remote-debugging-port=9223  rồi  node scripts/dev/s06-check.mjs
 import { writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const PORT = 9223
 
@@ -69,7 +71,7 @@ async function key(keyName, code, vk, modifiers = 0) {
 
 async function screenshot(path) {
   const res = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
-  writeFileSync(path, Buffer.from(res.result.data, 'base64'))
+  writeFileSync(join(process.argv[2] ?? tmpdir(), path), Buffer.from(res.result.data, 'base64'))
 }
 
 await send('Runtime.enable')
@@ -175,7 +177,7 @@ R.focusRing = focusInfo
 // Screenshot dark
 await evaluate(`window.scrollTo(0,0); document.activeElement?.blur()`)
 await sleep(300)
-await screenshot('scripts/dev/s06-dark.png')
+await screenshot('s06-dark.png')
 
 // 7. Modal A + B chồng nhau, Esc, Tab trap, scroll lock, trả focus
 await evaluate(`document.querySelector('[data-testid="open-modal-a"]').scrollIntoView(); document.querySelector('[data-testid="open-modal-a"]').focus(); document.querySelector('[data-testid="open-modal-a"]').click()`)
@@ -203,7 +205,7 @@ R.modalB = await evaluate(`(() => {
     focusTestId: document.activeElement?.dataset?.testid ?? null
   }
 })()`)
-await screenshot('scripts/dev/s06-modal.png')
+await screenshot('s06-modal.png')
 
 // Tab xoay vòng trong B
 const tabFocus = []
@@ -260,6 +262,47 @@ R.backdropA = await evaluate(`(() => ({
   bodyOverflow: document.body.style.overflow
 }))()`)
 
+// 8b. Ca bổ sung sau review: shadow/bo góc thật, label, kéo chuột ra nền, bấm đúp, trả focus
+const mouse = (type, x, y, clickCount = 1) =>
+  send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount })
+const openA = `document.querySelector('[data-testid="open-modal-a"]')`
+const openB = `document.querySelector('[data-testid="open-modal-b"]')`
+R.style = await evaluate(`(() => {
+  const cs = (e) => getComputedStyle(e)
+  const primary = ${openA}
+  const field = document.querySelector('[data-testid="error-input"]')
+  return {
+    primaryGlow: cs(primary).boxShadow, buttonRadius: cs(primary).borderRadius,
+    inputRadius: cs(field).borderRadius, labelLinked: field.labels.length === 1,
+    dangerHoverCss: [...document.styleSheets].some((s) => [...s.cssRules].some((r) => r.cssText.includes('color-mix')))
+  }
+})()`)
+await evaluate(`${openA}.focus(); ${openA}.click()`)
+await sleep(400)
+R.modalStyle = await evaluate(`(() => {
+  const a = document.querySelector('[data-testid="modal-a"]')
+  return { shadow: getComputedStyle(a).boxShadow, radius: getComputedStyle(a).borderRadius,
+           z: getComputedStyle(a.parentElement).zIndex }
+})()`)
+const boxA = await evaluate(`(() => { const r = document.querySelector('[data-testid="modal-a"]').getBoundingClientRect(); return { x: r.x + 30, y: r.y + 30 } })()`)
+await mouse('mousePressed', boxA.x, boxA.y)
+await mouse('mouseMoved', 8, 8)
+await mouse('mouseReleased', 8, 8)
+await sleep(300)
+R.dragOutKeepsOpen = await evaluate(`!!document.querySelector('[data-testid="modal-a"]')`)
+await evaluate(`${openB}.focus(); ${openB}.click()`)
+await sleep(300)
+await key('Escape', 'Escape', 27)
+await sleep(300)
+await mouse('mousePressed', 8, 8)
+await mouse('mouseReleased', 8, 8)
+await sleep(60)
+R.backdropRestoresFocus = await evaluate(`({
+  focus: document.activeElement?.dataset?.testid ?? null,
+  exitingPointerEvents: document.querySelector('[data-testid="modal-a"]')?.style.pointerEvents ?? 'đã gỡ'
+})`)
+await sleep(400)
+
 // 9. Theme light + screenshot, rồi trả dark
 R.theme = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -272,7 +315,7 @@ R.theme = await evaluate(`(async () => {
   return { darkBg, light }
 })()`)
 await sleep(300)
-await screenshot('scripts/dev/s06-light.png')
+await screenshot('s06-light.png')
 await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Giao diện tối')).click()`)
 
 console.log(JSON.stringify(R, null, 2))

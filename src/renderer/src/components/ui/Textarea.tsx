@@ -1,5 +1,6 @@
 import { forwardRef, useId, useState, type TextareaHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
+import { useFieldId } from './fieldContext'
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: string
@@ -10,7 +11,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   ref
 ) {
   const autoId = useId()
-  const textareaId = id ?? autoId
+  const fieldId = useFieldId()
+  const textareaId = id ?? fieldId ?? autoId
   const errorId = `${textareaId}-error`
   const hasError = error !== undefined && error !== ''
   const [uncontrolledLength, setUncontrolledLength] = useState(
@@ -33,12 +35,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           onChange?.(e)
         }}
         className={cn(
-          'w-full resize-none rounded-lg border bg-[var(--bg-surface)] px-3 py-2 text-base text-[var(--text-primary)]',
-          'placeholder:text-[var(--text-muted)] outline-none transition-colors duration-150',
+          'w-full resize-none rounded-md border bg-[var(--bg-surface)] px-3 py-2 text-base text-[var(--text-primary)]',
+          'placeholder:text-[var(--text-muted)] outline-none transition-all duration-150',
           'disabled:cursor-not-allowed disabled:opacity-40',
           hasError
-            ? 'border-[var(--danger)] focus:border-[var(--danger)]'
-            : 'border-[var(--border-subtle)] focus:border-[var(--accent-solid)]',
+            ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:shadow-glow-danger'
+            : 'border-[var(--border-subtle)] focus:border-[var(--accent-solid)] focus:shadow-glow',
           className
         )}
         {...rest}

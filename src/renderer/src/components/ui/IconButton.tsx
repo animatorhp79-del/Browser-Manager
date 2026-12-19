@@ -21,7 +21,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       title={label}
       aria-label={label}
       className={cn(
-        'flex items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150',
+        'flex items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors duration-150',
         FOCUS_RING,
         size === 'sm' ? 'h-7 w-7' : 'h-8 w-8',
         variant === 'danger'

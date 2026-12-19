@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
@@ -25,7 +25,7 @@ const FOCUSABLE_SELECTOR =
 
 function focusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => el.offsetParent !== null || el === document.activeElement
+    (el) => el.tabIndex >= 0 && (el.offsetParent !== null || el === document.activeElement)
   )
 }
 
@@ -46,36 +46,44 @@ export function Modal({
   const titleId = useId()
   const subtitleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null)
+  const backdropRef = useRef<HTMLDivElement>(null)
+  const pressedBackdropRef = useRef(false)
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
-  const [zIndex, setZIndex] = useState(50)
-
   useEffect(() => {
+    onCloseRef.current = onClose
+  })
+
+  // Layout effect: đặt z-index trước khi vẽ để modal trên không nháy dưới modal cũ.
+  useLayoutEffect(() => {
     if (!open) return
-    setZIndex(registerModal(modalId))
-    previouslyFocusedRef.current =
+    const backdrop = backdropRef.current
+    const dialog = dialogRef.current
+    const zIndex = registerModal(
+      modalId,
       document.activeElement instanceof HTMLElement ? document.activeElement : null
+    )
+    if (backdrop !== null) backdrop.style.zIndex = String(zIndex)
+    if (dialog !== null) dialog.style.pointerEvents = ''
 
     // Focus phần tử đầu tiên trong nội dung (bỏ qua nút đóng ở header),
     // không có thì focus nút đóng, cuối cùng focus chính dialog.
     const frame = requestAnimationFrame(() => {
-      const dialog = dialogRef.current
-      if (dialog === null) return
+      if (dialog === null || dialog.contains(document.activeElement)) return
       const focusables = focusableElements(dialog)
       const firstContent = focusables.find((el) => el.dataset.modalClose === undefined)
       ;(firstContent ?? focusables[0] ?? dialog).focus()
     })
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!isTopModal(modalId)) return
+      // isComposing: bộ gõ tiếng Việt đang ghép chữ, Esc là để huỷ ghép chứ không đóng modal.
+      if (!isTopModal(modalId) || event.isComposing) return
       if (event.key === 'Escape') {
         event.preventDefault()
+        if (event.repeat) return // giữ phím Esc không đóng luôn modal bên dưới
         onCloseRef.current()
         return
       }
       if (event.key === 'Tab') {
-        const dialog = dialogRef.current
         if (dialog === null) return
         const focusables = focusableElements(dialog)
         if (focusables.length === 0) {
@@ -100,10 +108,12 @@ export function Modal({
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('keydown', onKeyDown, true)
-      unregisterModal(modalId)
-      // Trả focus về phần tử đã mở modal (nếu còn trong DOM).
-      const previous = previouslyFocusedRef.current
-      if (previous !== null && document.contains(previous)) previous.focus()
+      const restoreTo = unregisterModal(modalId, dialog)
+      // Trong lúc chạy hiệu ứng đóng, nút vẫn còn trên màn hình: chặn bấm đúp "Lưu" gọi 2 lần.
+      if (dialog !== null) dialog.style.pointerEvents = 'none'
+      if (restoreTo !== null && document.contains(restoreTo)) restoreTo.focus()
+      const active = document.activeElement
+      if (active instanceof HTMLElement && dialog?.contains(active) === true) active.blur()
     }
   }, [open, modalId])
 
@@ -112,15 +122,24 @@ export function Modal({
       {open && (
         <motion.div
           key="backdrop"
+          ref={backdropRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          style={{ zIndex }}
-          className="fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          // Đóng ở click (không phải mousedown) và chỉ khi cả nhấn lẫn thả đều trên nền:
+          // bôi đen chữ trong ô nhập rồi thả chuột ra ngoài không làm mất form.
           onMouseDown={(event) => {
+            pressedBackdropRef.current = event.target === event.currentTarget
+            if (pressedBackdropRef.current) event.preventDefault() // giữ focus trong modal
+          }}
+          onClick={(event) => {
+            const pressed = pressedBackdropRef.current
+            pressedBackdropRef.current = false
             if (
               closeOnBackdrop &&
+              pressed &&
               event.target === event.currentTarget &&
               isTopModal(modalId)
             ) {
@@ -141,11 +160,11 @@ export function Modal({
             exit={{ scale: 0.96, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             style={{ width, maxWidth: '100%' }}
-            className="max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5 shadow-[var(--shadow-lg)] outline-none"
+            className="max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5 shadow-lg outline-none"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h2 id={titleId} className="text-lg font-semibold text-[var(--text-primary)]">
+                <h2 id={titleId} className="break-words text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                   {title}
                 </h2>
                 {subtitle !== undefined && (
