@@ -99,6 +99,7 @@ export function ProxyForm({
   const [testResult, setTestResult] = useState<ProxyTestResult | null>(null)
   const [testWarning, setTestWarning] = useState<string | null>(null)
   const busyRef = useRef(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const valuesRef = useRef(values)
   useEffect(() => {
     valuesRef.current = values
@@ -150,12 +151,24 @@ export function ProxyForm({
     if (parsed.username !== undefined || parsed.password !== undefined) setAuthOpen(true)
   }
 
-  const handleHostChange = (value: string): void => {
-    // Gõ/dán cả chuỗi ghép vào ô Host thì tự tách; chuỗi lạ (parse null)
-    // giữ nguyên để người dùng tự sửa.
-    const parsed = parseProxyString(value)
-    if (parsed !== null && value.trim() !== parsed.host) applyParsed(parsed)
-    else patch({ host: value })
+  /**
+   * Gõ tay cả chuỗi ghép vào ô Host: chỉ tách khi gõ xong (rời ô / Enter). Tách theo từng
+   * phím thì "1.2.3.4:3128" bị cắt ngay ở "1.2.3.4:3", phần còn lại dính vào host.
+   * Chuỗi lạ (parse null) giữ nguyên để người dùng tự sửa.
+   */
+  const splitTypedHost = (): void => {
+    const parsed = parseProxyString(values.host)
+    if (parsed !== null) applyParsed(parsed)
+  }
+
+  /** Hiện lỗi dưới field và đưa field đó vào tầm nhìn (form cuộn, nút Lưu ở cuối). */
+  const showErrors = (next: FieldErrors): void => {
+    setErrors(next)
+    requestAnimationFrame(() => {
+      const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      invalid?.focus({ preventScroll: true })
+      invalid?.scrollIntoView({ block: 'center' })
+    })
   }
 
   const buildInput = (forTest: boolean): ProxyInput => ({
@@ -163,7 +176,8 @@ export function ProxyForm({
     name: forTest && values.name.trim() === '' ? 'test' : values.name.trim(),
     type: values.type,
     host: values.host.trim(),
-    port: Number(values.port),
+    // Chỉ nhận chữ số: Number() còn hiểu "1e3", "0x50", "".
+    port: /^\d+$/.test(values.port.trim()) ? Number(values.port) : NaN,
     username: values.username.trim() === '' ? null : values.username.trim(),
     ...(values.password !== '' ? { password: values.password } : {}),
     ...(values.clearPassword ? { clearPassword: true } : {})
@@ -177,7 +191,7 @@ export function ProxyForm({
     } catch (err) {
       const field = validationField(err) ?? 'input'
       if (INLINE_ERROR_FIELDS.includes(field)) {
-        setErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
+        showErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
       } else {
         toastError(err)
       }
@@ -189,7 +203,7 @@ export function ProxyForm({
       values.password !== '' || (proxy?.hasPassword === true && !values.clearPassword)
     if (hasPassword && values.username.trim() === '') {
       setAuthOpen(true)
-      setErrors({ username: STRINGS.proxy.fieldErrors.username })
+      showErrors({ username: STRINGS.proxy.fieldErrors.username })
       return null
     }
     setErrors({})
@@ -252,7 +266,7 @@ export function ProxyForm({
     } catch (err) {
       const field = validationField(err)
       if (field !== null && INLINE_ERROR_FIELDS.includes(field)) {
-        setErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
+        showErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
       }
       // Lỗi khác: store (test id) đã toast; testDraft thì toast tại đây.
       else if (!useSaved) toastError(err)
@@ -291,7 +305,7 @@ export function ProxyForm({
     } catch (err) {
       const field = validationField(err)
       if (field !== null && INLINE_ERROR_FIELDS.includes(field)) {
-        setErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
+        showErrors({ [field]: STRINGS.proxy.fieldErrors[field] ?? errorMessage(err) })
       }
       // Lỗi khác store đã toast.
     } finally {
@@ -339,6 +353,7 @@ export function ProxyForm({
 
   return (
     <form
+      ref={formRef}
       data-testid="proxy-form"
       onSubmit={(event) => {
         event.preventDefault()
@@ -361,6 +376,37 @@ export function ProxyForm({
           {testing ? STRINGS.proxy.testing : STRINGS.proxy.test}
         </Button>
       </div>
+
+      {/* Ngay dưới nút Test: khung form chỉ cao 380px, để cuối form thì nằm dưới nếp cuộn. */}
+      {(testWarning !== null || testResult !== null) && (
+        <div className="mb-4">
+          {testWarning !== null && (
+            <AlertBanner variant="warning" title={testWarning} className="select-text" />
+          )}
+          {testResult !== null &&
+            (testResult.ok ? (
+              <div title={testResult.detail} className="select-text">
+                <AlertBanner
+                  variant="success"
+                  title={STRINGS.proxy.testSuccess(
+                    testResult.ip ?? '',
+                    testResult.country,
+                    testResult.latencyMs
+                  )}
+                />
+              </div>
+            ) : (
+              <div title={testResult.detail} className="select-text">
+                <AlertBanner
+                  variant="danger"
+                  title={STRINGS.proxy.testFailed(
+                    STRINGS.proxy.testErrors[testResult.error ?? 'OTHER']
+                  )}
+                />
+              </div>
+            ))}
+        </div>
+      )}
 
       <div className="space-y-4">
         <Field label={STRINGS.proxy.nameLabel} required>
@@ -403,7 +449,11 @@ export function ProxyForm({
                   applyParsed(parsed)
                 }
               }}
-              onChange={(event) => handleHostChange(event.target.value)}
+              onChange={(event) => patch({ host: event.target.value })}
+              onBlur={splitTypedHost}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) splitTypedHost()
+              }}
             />
           </Field>
           <Field label={STRINGS.proxy.portLabel} required>
@@ -496,32 +546,6 @@ export function ProxyForm({
             </div>
           )}
         </div>
-
-        {testWarning !== null && (
-          <AlertBanner variant="warning" title={testWarning} className="select-text" />
-        )}
-        {testResult !== null &&
-          (testResult.ok ? (
-            <div title={testResult.detail} className="select-text">
-              <AlertBanner
-                variant="success"
-                title={STRINGS.proxy.testSuccess(
-                  testResult.ip ?? '',
-                  testResult.country,
-                  testResult.latencyMs
-                )}
-              />
-            </div>
-          ) : (
-            <div title={testResult.detail} className="select-text">
-              <AlertBanner
-                variant="danger"
-                title={STRINGS.proxy.testFailed(
-                  STRINGS.proxy.testErrors[testResult.error ?? 'OTHER']
-                )}
-              />
-            </div>
-          ))}
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">

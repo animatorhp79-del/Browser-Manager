@@ -39,19 +39,28 @@ export function ProxyManagerModal(): React.JSX.Element {
 
   const selectedProxy = proxies.find((proxy) => proxy.id === selectedId) ?? null
 
-  /** Chuyển proxy / sang form mới; đang sửa dở thì hỏi bỏ thay đổi trước. */
+  /** true = được rời form (không sửa dở, hoặc người dùng đồng ý bỏ thay đổi). */
+  const confirmLeave = async (): Promise<boolean> => {
+    if (!dirtyRef.current) return true
+    const ok = await confirm({
+      title: STRINGS.proxy.discardTitle,
+      message: STRINGS.proxy.discardMessage,
+      confirmText: STRINGS.proxy.discardConfirm,
+      danger: true
+    })
+    if (ok) dirtyRef.current = false
+    return ok
+  }
+
+  /** Esc / bấm nền / × / Đóng: sửa dở cũng phải hỏi, kẻo mất mật khẩu vừa nhập. */
+  const requestClose = async (): Promise<void> => {
+    if (await confirmLeave()) closeManager()
+  }
+
+  /** Chuyển proxy / sang form mới. */
   const requestSelect = async (id: string | null): Promise<void> => {
     if (id === selectedId && id !== null) return
-    if (dirtyRef.current) {
-      const ok = await confirm({
-        title: STRINGS.proxy.discardTitle,
-        message: STRINGS.proxy.discardMessage,
-        confirmText: STRINGS.proxy.discardConfirm,
-        danger: true
-      })
-      if (!ok) return
-      dirtyRef.current = false
-    }
+    if (!(await confirmLeave())) return
     if (id === null) setNewNonce((nonce) => nonce + 1)
     select(id)
   }
@@ -79,7 +88,7 @@ export function ProxyManagerModal(): React.JSX.Element {
   return (
     <Modal
       open={managerOpen}
-      onClose={closeManager}
+      onClose={() => void requestClose()}
       width={720}
       title={STRINGS.proxy.managerTitle}
       subtitle={STRINGS.proxy.savedCount(proxies.length)}
@@ -93,7 +102,7 @@ export function ProxyManagerModal(): React.JSX.Element {
           >
             {STRINGS.proxy.addNew}
           </Button>
-          <Button variant="link" onClick={closeManager}>
+          <Button variant="link" onClick={() => void requestClose()}>
             {STRINGS.proxy.close}
           </Button>
         </div>

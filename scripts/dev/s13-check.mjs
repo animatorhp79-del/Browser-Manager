@@ -124,6 +124,8 @@ const setByLabel = (scope, label, value) =>
     const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)})
     el.dispatchEvent(new Event('input', { bubbles: true }))
+    // Ô Host chỉ tách chuỗi ghép khi rời ô (React nghe blur qua focusout).
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     return el.value
   })()`)
 
@@ -254,6 +256,8 @@ await waitFor('banner test thất bại', `${FORM}.textContent.includes('Kết n
   check('banner đỏ tiếng Việt, không mã lỗi', text.includes('Proxy từ chối kết nối') && !text.includes('REFUSED'))
 }
 await clickButton('Đóng', MANAGER)
+await waitFor('đóng khi sửa dở → hỏi bỏ thay đổi', `!!${CONFIRM}`)
+await clickButton('Bỏ thay đổi', CONFIRM)
 await waitFor('modal proxy đóng', `!${MANAGER}`)
 check('sidebar count proxy = 2', await evaluate(`(() => {
   const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Quản lý proxy'))

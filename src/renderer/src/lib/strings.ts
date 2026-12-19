@@ -144,8 +144,7 @@ export const STRINGS = {
     deleteMessageAffected: (count: number): string =>
       `${count} profile đang dùng proxy này sẽ chuyển về không dùng proxy.`,
     discardTitle: 'Bỏ thay đổi chưa lưu?',
-    discardMessage:
-      'Bạn đang sửa dở proxy này. Chuyển sang proxy khác sẽ mất các thay đổi chưa lưu.',
+    discardMessage: 'Bạn đang sửa dở proxy này. Các thay đổi chưa lưu sẽ mất.',
     discardConfirm: 'Bỏ thay đổi',
     lastTestOk: 'Test gần nhất: kết nối được',
     lastTestFail: 'Test gần nhất: không kết nối được',

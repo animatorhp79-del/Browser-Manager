@@ -76,13 +76,15 @@ function decodePart(text: string): string | null {
  */
 export function parseProxyString(raw: string): ParsedProxyString | null {
   const text = raw.trim()
-  if (text === '') return null
+  // Nhiều dòng = dán cả danh sách proxy: không đoán, kẻo các dòng sau lọt vào mật khẩu.
+  if (text === '' || /[\r\n\t]/.test(text)) return null
 
   const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/(.+)$/.exec(text)
   if (schemeMatch !== null) {
     const type = schemeMatch[1].toLowerCase()
     if (!(PROXY_TYPES as readonly string[]).includes(type)) return null
-    const rest = schemeMatch[2]
+    // Chép từ trình duyệt/trang bán proxy hay dính một dấu '/' ở cuối.
+    const rest = schemeMatch[2].replace(/\/$/, '')
     // Dấu '/' còn lại là đường dẫn — proxy không có, coi như chuỗi lạ.
     if (rest.includes('/')) return null
     const at = rest.lastIndexOf('@')
