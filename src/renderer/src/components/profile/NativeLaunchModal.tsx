@@ -91,6 +91,7 @@ function NativeLaunchForm({
           {STRINGS.native.cancel}
         </Button>
         <Button
+          variant="native"
           leftIcon={<Play className="h-3.5 w-3.5" />}
           data-autofocus="true"
           loading={launching}

@@ -25,6 +25,7 @@
   --accent-solid:   #7C6BF5;
   --accent-hover:   #8B7FF8;
   --accent-soft:    rgba(124, 107, 245, 0.15);
+  --accent-fill:    #6F5FE0;   /* Nền nút chữ trắng: accent-solid đậm hơn cho đủ tương phản */
 
   /* ── Semantic ───────────────────────────────────────── */
   --success:        #10B981;
@@ -35,6 +36,7 @@
   --danger-soft:    rgba(239, 68, 68, 0.15);
   --info:           #3B82F6;
   --info-soft:      rgba(59, 130, 246, 0.15);
+  --info-fill:      #2F6FD6;   /* Nền nút chữ trắng: info đậm hơn cho đủ tương phản */
 
   /* ── Browser brand ──────────────────────────────────── */
   --chrome:         #4285F4;

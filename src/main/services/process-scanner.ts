@@ -1,6 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { parseScanOutput, type ScannedBrowserProcess } from '@shared/process-scan'
-import { getProfilesBaseDir } from '../utils/paths'
+import {
+  parseNativeWindows,
+  parseScanOutput,
+  type ScannedBrowserProcess
+} from '@shared/process-scan'
+import type { BrowserId } from '@shared/types'
+import { getNativeRootDirs, getProfilesBaseDir } from '../utils/paths'
 
 export type { ScannedBrowserProcess } from '@shared/process-scan'
 export {
@@ -21,9 +26,20 @@ const SCAN_TIMEOUT_MS = 4000
 const SCAN_SCRIPT =
   '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' +
   "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='browser.exe'\" | " +
-  'Select-Object ProcessId,Name,CommandLine | ConvertTo-Json -Compress'
+  'Select-Object ProcessId,Name,CommandLine,' +
+  // Chỉ hỏi cửa sổ với process chính (không --type=) cho nhẹ.
+  "@{n='HasWindow';e={$_.CommandLine -and $_.CommandLine -notmatch '--type=' -and " +
+  '[int64](Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle -ne 0}} | ' +
+  'ConvertTo-Json -Compress'
 
-let inFlight: Promise<ScannedBrowserProcess[]> | null = null
+export interface ScanResult {
+  /** Process của profile App. */
+  profiles: ScannedBrowserProcess[]
+  /** Trình duyệt gốc đang có cửa sổ (S21). */
+  nativeWindows: BrowserId[]
+}
+
+let inFlight: Promise<ScanResult> | null = null
 let currentChild: ChildProcess | null = null
 let stopped = false
 
@@ -43,11 +59,11 @@ export function resumeScanning(): void {
  * (lượt gọi sau dùng kết quả lượt đang chạy). Lỗi/timeout → throw để monitor
  * giữ nguyên trạng thái, không tính là "không thấy process".
  */
-export function scanBrowserProcesses(): Promise<ScannedBrowserProcess[]> {
+export function scanBrowserProcesses(): Promise<ScanResult> {
   if (inFlight) return inFlight
-  if (process.platform !== 'win32') return Promise.resolve([])
+  if (process.platform !== 'win32') return Promise.resolve({ profiles: [], nativeWindows: [] })
 
-  inFlight = new Promise<ScannedBrowserProcess[]>((resolvePromise, rejectPromise) => {
+  inFlight = new Promise<ScanResult>((resolvePromise, rejectPromise) => {
     const child = spawn(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', SCAN_SCRIPT],
@@ -85,7 +101,10 @@ export function scanBrowserProcesses(): Promise<ScannedBrowserProcess[]> {
       // Đọc stdout bằng Buffer rồi decode utf8 (REVIEW D9).
       const text = Buffer.concat(chunks).toString('utf8')
       try {
-        resolvePromise(parseScanOutput(text, getProfilesBaseDir()))
+        resolvePromise({
+          profiles: parseScanOutput(text, getProfilesBaseDir()),
+          nativeWindows: parseNativeWindows(text, getNativeRootDirs())
+        })
       } catch (err) {
         rejectPromise(err instanceof Error ? err : new Error(String(err)))
       }

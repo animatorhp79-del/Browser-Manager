@@ -242,8 +242,7 @@ export function useFilteredProfiles(): Profile[] {
 
   return useMemo(
     () =>
-      // Lọc "Đang mở"/"Đã đóng" chỉ hiện profile App (app không biết trạng
-      // thái profile gốc); nguồn "Trình duyệt gốc" ẩn hết profile App (S21).
+      // Nguồn "Trình duyệt gốc" ẩn hết profile App (S21).
       sourceFilter === 'native'
         ? []
         : profiles.filter((profile) => {

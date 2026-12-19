@@ -105,18 +105,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
   setActiveBrowser: (activeBrowser) => set({ activeBrowser }),
   setSearch: (search) => set({ search }),
-  setStatusFilter: (statusFilter) => {
-    // Nguồn "Trình duyệt gốc": app không biết profile gốc đang mở hay không
-    // nên bộ lọc trạng thái bị khoá ở "Tất cả" (S21).
-    if (get().sourceFilter === 'native') return
-    set({ statusFilter })
-  },
-  setSourceFilter: (sourceFilter) =>
-    set(
-      sourceFilter === 'native'
-        ? { sourceFilter, statusFilter: 'all' as StatusFilter }
-        : { sourceFilter }
-    ),
+  setStatusFilter: (statusFilter) => set({ statusFilter }),
+  setSourceFilter: (sourceFilter) => set({ sourceFilter }),
   clearFilters: () =>
     set({ activeBrowser: null, search: '', statusFilter: 'all', sourceFilter: 'all' }),
   openModal: (type, payload) => set({ modal: { type, payload, openId: get().modal.openId + 1 } }),

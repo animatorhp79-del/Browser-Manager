@@ -94,8 +94,6 @@ export function Header(): React.JSX.Element {
           aria-label={STRINGS.header.filterLabel}
           value={statusFilter}
           onChange={setStatusFilter}
-          disabled={sourceFilter === 'native'}
-          title={sourceFilter === 'native' ? STRINGS.header.statusFilterNativeHint : undefined}
           options={[
             { value: 'all', label: STRINGS.header.filterAll },
             { value: 'running', label: STRINGS.header.filterRunning },

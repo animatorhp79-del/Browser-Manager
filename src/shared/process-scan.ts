@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path'
+import type { BrowserId } from './types'
 
 // Hàm thuần parse output quét process (S15, REVIEW D3): đặt ở shared như
 // proxy-string.ts để script dev gọi trực tiếp với dữ liệu giả. Chỉ main
@@ -51,6 +52,48 @@ interface RawProcess {
   ProcessId?: unknown
   Name?: unknown
   CommandLine?: unknown
+  /** Process chính có cửa sổ hiện trên màn hình (kể cả đang thu nhỏ). */
+  HasWindow?: unknown
+}
+
+/** JSON hỏng → ném lỗi (lượt quét hỏng), không trả [] vì [] nghĩa là "không browser nào chạy". */
+function parseRows(text: string): RawProcess[] {
+  const trimmed = text.replace(/^\uFEFF/, '').trim()
+  if (trimmed === '') return []
+  const parsed: unknown = JSON.parse(trimmed)
+  // ConvertTo-Json trả object đơn (không phải mảng) khi chỉ có 1 process.
+  if (Array.isArray(parsed)) return parsed as RawProcess[]
+  return parsed !== null && typeof parsed === 'object' ? [parsed as RawProcess] : []
+}
+
+const NATIVE_EXE: Record<string, BrowserId> = {
+  'chrome.exe': 'chrome',
+  'msedge.exe': 'edge',
+  'browser.exe': 'coccoc'
+}
+
+/**
+ * Trình duyệt gốc nào đang có cửa sổ: process chính không có --user-data-dir (hoặc trỏ đúng thư mục
+ * mặc định). Phải có cửa sổ: Edge/Chrome có thể chạy nền khi không mở gì (REVIEW E2).
+ */
+export function parseNativeWindows(
+  text: string,
+  nativeRoots: Partial<Record<BrowserId, string>>
+): BrowserId[] {
+  const found = new Set<BrowserId>()
+  for (const row of parseRows(text)) {
+    const browserId = typeof row.Name === 'string' ? NATIVE_EXE[row.Name.toLowerCase()] : undefined
+    const commandLine = typeof row.CommandLine === 'string' ? row.CommandLine : null
+    if (browserId === undefined || commandLine === null || row.HasWindow !== true) continue
+    if (commandLine.includes('--type=')) continue
+    // browser.exe là tên chung (Yandex… cũng dùng): chỉ nhận khi nằm trong thư mục CocCoc.
+    if (browserId === 'coccoc' && !/^"?[^"]*\\CocCoc\\/i.test(commandLine)) continue
+    const dir = extractUserDataDir(commandLine)
+    const root = nativeRoots[browserId]
+    if (dir !== null && (!root || normalizePathKey(dir) !== normalizePathKey(root))) continue
+    found.add(browserId)
+  }
+  return [...found]
 }
 
 /**
@@ -60,16 +103,7 @@ interface RawProcess {
  * đường dẫn có dấu cách + chữ "Phúc".
  */
 export function parseScanOutput(text: string, profilesBaseDir: string): ScannedBrowserProcess[] {
-  const trimmed = text.replace(/^\uFEFF/, '').trim()
-  if (trimmed === '') return []
-  // JSON hỏng → ném lỗi (lượt quét hỏng), không trả [] vì [] nghĩa là "không browser nào chạy".
-  const parsed: unknown = JSON.parse(trimmed)
-  // ConvertTo-Json trả object đơn (không phải mảng) khi chỉ có 1 process.
-  const rows: RawProcess[] = Array.isArray(parsed)
-    ? (parsed as RawProcess[])
-    : parsed !== null && typeof parsed === 'object'
-      ? [parsed as RawProcess]
-      : []
+  const rows = parseRows(text)
 
   const result: ScannedBrowserProcess[] = []
   const seenPids = new Set<number>()

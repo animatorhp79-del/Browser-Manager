@@ -2,6 +2,7 @@ import { memo, useRef, useState, type Ref } from 'react'
 import { motion } from 'framer-motion'
 import { FileText, Info, Lock, Play } from 'lucide-react'
 import type { BrowserInfo, NativeProfile } from '@shared/types'
+import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing } from '../../stores/useBrowserStore'
 import { useNativeProfileStore } from '../../stores/useNativeProfileStore'
@@ -9,10 +10,12 @@ import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
+import { StatusDot } from '../ui/StatusDot'
 
 export interface NativeProfileCardProps {
   profile: NativeProfile
   browser?: BrowserInfo
+  running: boolean
   /** Lưới lớn (>30): tắt layout + exit chỉ mờ dần nhanh (S18). */
   animateLayout?: boolean
   /** React 19: ref là prop thường — AnimatePresence popLayout cần con nhận ref. */
@@ -21,12 +24,14 @@ export interface NativeProfileCardProps {
 
 /**
  * Thẻ profile gốc (S21, REVIEW D16): cùng kích thước/kiểu với ProfileCard
- * nhưng KHÔNG có nút Đóng, nút Xoá, chấm trạng thái — app không biết profile
- * gốc đang mở hay không và không được đóng/xoá dữ liệu thật của trình duyệt.
+ * nhưng KHÔNG có nút Đóng, nút Xoá: đóng tiến trình gốc là đóng mọi cửa sổ của
+ * trình duyệt, còn dữ liệu là dữ liệu thật của người dùng. Đang mở thì nút vẫn
+ * là "Mở" (mở thêm cửa sổ của profile đó).
  */
 export const NativeProfileCard = memo(function NativeProfileCard({
   profile,
   browser,
+  running,
   animateLayout = true,
   ref
 }: NativeProfileCardProps): React.JSX.Element {
@@ -49,7 +54,22 @@ export const NativeProfileCard = memo(function NativeProfileCard({
       data-browser-id={profile.browserId}
       data-dir-name={profile.dirName}
     >
-      <div className="group relative h-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-md">
+      <div
+        className={cn(
+          'group relative h-full overflow-hidden rounded-lg border bg-[var(--bg-elevated)] p-4',
+          'transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+          running
+            ? 'border-[color-mix(in_srgb,var(--success)_40%,transparent)]'
+            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+        )}
+      >
+        {running && (
+          <div
+            aria-hidden="true"
+            className="absolute bottom-3 left-0 top-3 w-[3px] rounded-r-sm bg-[var(--success)]"
+          />
+        )}
+
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--bg-surface)]">
             <BrowserIcon id={profile.browserId} size={22} />
@@ -65,6 +85,7 @@ export const NativeProfileCard = memo(function NativeProfileCard({
               </Badge>
             </div>
           </div>
+          <StatusDot running={running} />
         </div>
 
         <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-muted)]">
@@ -87,6 +108,7 @@ export const NativeProfileCard = memo(function NativeProfileCard({
 
         <div className="mt-4 flex items-center gap-2">
           <Button
+            variant="native"
             leftIcon={<Play className="h-3.5 w-3.5" />}
             loading={shiftLaunching}
             disabled={browserMissing}

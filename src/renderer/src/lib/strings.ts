@@ -31,8 +31,6 @@ export const STRINGS = {
     sourceAll: 'Mọi nguồn',
     sourceApp: 'App',
     sourceNative: 'Trình duyệt gốc',
-    statusFilterNativeHint:
-      'App không biết profile gốc đang mở hay không nên không lọc theo trạng thái được',
     foundCount: (count: number): string => `${count} profile được tìm thấy`,
     createProfile: 'Tạo profile',
     searchPlaceholder: 'Tìm theo tên, ghi chú...',
@@ -95,7 +93,7 @@ export const STRINGS = {
     browserNotInstalled: 'Trình duyệt chưa được cài đặt',
     browserNotInstalledOnMachine: (name: string): string =>
       `${name} chưa được cài đặt trên máy tính`,
-    createTitle: 'Tạo profile mới',
+    createTitle: 'Tạo profile mới tại thư mục app',
     editTitle: 'Sửa profile',
     nameLabel: 'Tên profile',
     namePlaceholder: 'VD: Marketing FB #1',

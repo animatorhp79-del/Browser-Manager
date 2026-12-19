@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { parseLocalState } from '../../src/shared/native-profiles.ts'
+import { parseNativeWindows } from '../../src/shared/process-scan.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
@@ -85,6 +86,51 @@ function parseChecks() {
     threw = true
   }
   check('parse: JSON hỏng → ném lỗi (service coi là unreadable)', threw)
+}
+
+// ---------- parseNativeWindows: trình duyệt gốc nào đang có cửa sổ ----------
+function windowChecks() {
+  const roots = { chrome: 'C:\\Users\\Phúc\\Google\\Chrome\\User Data' }
+  const row = (Name, CommandLine, HasWindow = true) => ({
+    ProcessId: 1,
+    Name,
+    CommandLine,
+    HasWindow
+  })
+  const cases = [
+    [
+      'Chrome gốc',
+      row('chrome.exe', '"C:\\PF\\Chrome\\chrome.exe" --profile-directory=Default'),
+      'chrome'
+    ],
+    [
+      'Chrome gốc ghi rõ thư mục mặc định',
+      row('chrome.exe', `"C:\\c.exe" --user-data-dir="${roots.chrome}\\"`),
+      'chrome'
+    ],
+    [
+      'profile App',
+      row('chrome.exe', '"C:\\c.exe" --user-data-dir=C:\\App\\profiles\\chrome\\x'),
+      ''
+    ],
+    ['Edge chạy nền không cửa sổ', row('msedge.exe', '"C:\\e.exe" --no-startup-window', false), ''],
+    ['process con', row('chrome.exe', '"C:\\c.exe" --type=renderer'), ''],
+    [
+      'Cốc Cốc',
+      row('browser.exe', '"C:\\PF\\CocCoc\\Browser\\Application\\browser.exe"'),
+      'coccoc'
+    ],
+    [
+      'Yandex cùng tên browser.exe',
+      row('browser.exe', '"C:\\Yandex\\browser.exe" C:\\CocCoc\\a.html'),
+      ''
+    ],
+    ['không đọc được dòng lệnh', row('chrome.exe', null), '']
+  ]
+  for (const [name, input, want] of cases) {
+    const got = parseNativeWindows(JSON.stringify(input), roots).join()
+    check(`cửa sổ gốc: ${name}`, got === want, got)
+  }
 }
 
 // ---------- Cây thư mục gốc giả ----------
@@ -279,6 +325,7 @@ mkdirSync(dataDir, { recursive: true })
 let edgeLocalState = null
 try {
   parseChecks()
+  windowChecks()
 
   writeLocalState(
     fakeRoot,
@@ -385,15 +432,9 @@ try {
   )
   const statusDisabled = await evaluate(`(() => {
     const group = document.querySelector('[aria-label="Lọc theo trạng thái"]')
-    return {
-      disabled: [...group.querySelectorAll('button')].every((b) => b.disabled),
-      title: group.getAttribute('title') ?? ''
-    }
+    return [...group.querySelectorAll('button')].some((b) => b.disabled)
   })()`)
-  check(
-    'nguồn gốc: lọc trạng thái bị khoá + title giải thích',
-    statusDisabled.disabled && statusDisabled.title.length > 0
-  )
+  check('nguồn gốc: lọc trạng thái dùng được', statusDisabled === false)
   await clickButtonByText('App')
   await sleep(400)
   check('nguồn App: chỉ thẻ App', (await appCardCount()) === 1 && (await nativeCardCount()) === 0)
@@ -401,7 +442,10 @@ try {
   await sleep(300)
   await clickButtonByText('Đang mở')
   await sleep(400)
-  check('lọc Đang mở: không hiện profile gốc', (await nativeCardCount()) === 0)
+  check('lọc Đang mở: không hiện profile gốc đang tắt', (await nativeCardCount()) === 0)
+  await clickButtonByText('Đã đóng')
+  await sleep(400)
+  check('lọc Đã đóng: hiện đủ profile gốc đang tắt', (await nativeCardCount()) === 5)
   await clickButtonByText('Tất cả')
   await sleep(300)
   await setSearch('cong viec')

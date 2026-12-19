@@ -133,6 +133,8 @@ export interface NativeProfile {
 export interface NativeProfileList {
   profiles: NativeProfile[]
   unreadable: BrowserId[]
+  /** Khoá (nativeProfileKey) của các profile gốc đang có cửa sổ mở. */
+  running: string[]
 }
 
 export interface NativeLaunchOptions {

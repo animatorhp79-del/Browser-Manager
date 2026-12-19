@@ -5,6 +5,13 @@
 // user_name/gaia_name/gaia_id (email, tên tài khoản) — tuyệt đối không
 // đọc ra, không trả về, không log các trường đó.
 
+import type { BrowserId } from './types'
+
+/** Khoá duy nhất của profile gốc, dùng chung main ↔ renderer. */
+export function nativeProfileKey(browserId: BrowserId, dirName: string): string {
+  return `${browserId}:${dirName}`
+}
+
 export interface NativeProfileEntry {
   dirName: string
   name: string
@@ -76,4 +83,16 @@ export function parseLocalState(text: string): NativeProfileEntry[] {
   }
   entries.sort((a, b) => compareDirNames(a.dirName, b.dirName))
   return entries
+}
+
+/**
+ * Các profile đang có cửa sổ thường, trình duyệt tự ghi ở profile.last_active_profiles (đo trên cả
+ * 3 trình duyệt: ghi trễ tối đa ~10 giây, không tính cửa sổ ẩn danh). Danh sách CÒN NGUYÊN sau khi
+ * trình duyệt tắt → chỉ có nghĩa khi tiến trình gốc đang có cửa sổ.
+ */
+export function parseActiveProfiles(text: string): string[] {
+  const root: unknown = JSON.parse(text)
+  if (!isRecord(root)) throw new Error('Local State: gốc không phải object')
+  const active = isRecord(root.profile) ? root.profile.last_active_profiles : undefined
+  return Array.isArray(active) ? active.filter((item) => typeof item === 'string') : []
 }

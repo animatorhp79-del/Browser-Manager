@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Bug } from 'lucide-react'
+import { nativeProfileKey } from '@shared/native-profiles'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
+import { useNativeProfileStore } from '../../stores/useNativeProfileStore'
 import { useProfileStore } from '../../stores/useProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { FOCUS_RING } from '../ui/focusRing'
@@ -11,11 +13,17 @@ import { FOCUS_RING } from '../ui/focusRing'
 export function StatusBar(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
-  const sourceFilter = useUIStore((state) => state.sourceFilter)
   const setSourceFilter = useUIStore((state) => state.setSourceFilter)
   const openModal = useUIStore((state) => state.openModal)
   const statuses = useProfileStore((state) => state.statuses)
-  const runningCount = Object.values(statuses).filter((status) => status.running).length
+  const nativeRunning = useNativeProfileStore((state) => state.running)
+  const nativeProfiles = useNativeProfileStore((state) => state.profiles)
+  // Đếm cả profile gốc, khớp với lưới khi lọc "Đang mở".
+  const runningCount =
+    Object.values(statuses).filter((status) => status.running).length +
+    nativeProfiles.filter((item) =>
+      nativeRunning.has(nativeProfileKey(item.browserId, item.dirName))
+    ).length
   const [version, setVersion] = useState('')
   const [isDev, setIsDev] = useState(false)
 
@@ -47,8 +55,8 @@ export function StatusBar(): React.JSX.Element {
         <button
           type="button"
           onClick={() => {
-            // Đang xem nguồn "Trình duyệt gốc" thì lọc trạng thái bị khoá → bỏ lọc nguồn trước.
-            if (sourceFilter === 'native') setSourceFilter('all')
+            // Số này tính mọi nguồn → bỏ lọc nguồn để lưới khớp với số đếm.
+            setSourceFilter('all')
             setStatusFilter('running')
           }}
           className={cn(

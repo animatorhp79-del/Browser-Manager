@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn'
 import { FOCUS_RING } from './focusRing'
 import { Spinner } from './Spinner'
 
-export type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'link'
+export type ButtonVariant = 'primary' | 'app' | 'native' | 'ghost' | 'danger' | 'link'
 export type ButtonSize = 'sm' | 'md'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,6 +16,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white shadow-glow hover:opacity-90 disabled:shadow-none',
+  // Nút Mở: màu trơn cùng tông với nhãn "App" / "Trình duyệt gốc" trên thẻ (S21).
+  app: 'bg-[var(--accent-fill)] text-white hover:opacity-90',
+  native: 'bg-[var(--info-fill)] text-white hover:opacity-90',
   ghost:
     'border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]',
   danger: 'bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[color-mix(in_srgb,var(--danger)_25%,transparent)]',

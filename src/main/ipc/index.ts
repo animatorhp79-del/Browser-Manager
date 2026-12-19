@@ -19,6 +19,7 @@ import { closeProfile, launchProfile, setLaunchNotifier } from '../services/brow
 import {
   launchNativeProfile,
   listNativeProfiles,
+  setNativeStatusNotifier,
   updateNativeNotes
 } from '../services/native-profile-service'
 import {
@@ -83,6 +84,9 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   })
   setClosedNotifier((profileId) => {
     sendEvent(EVENTS.profileClosed, { profileId })
+  })
+  setNativeStatusNotifier((running) => {
+    sendEvent(EVENTS.nativeStatusChanged, { running })
   })
   // Profile mồ côi mất forwarder proxy xác thực (S16, REVIEW C6).
   setProxyLostNotifier((profileId) => {

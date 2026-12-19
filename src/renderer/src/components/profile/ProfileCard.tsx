@@ -160,6 +160,7 @@ export const ProfileCard = memo(function ProfileCard({
             </Button>
           ) : (
             <Button
+              variant="app"
               leftIcon={<Play className="h-3.5 w-3.5" />}
               loading={shiftLaunching}
               disabled={browserMissing || deleting}

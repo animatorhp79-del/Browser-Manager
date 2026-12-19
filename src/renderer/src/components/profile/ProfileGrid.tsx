@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Layers, Plus, SearchX } from 'lucide-react'
+import { nativeProfileKey } from '@shared/native-profiles'
 import type { Profile } from '@shared/types'
 import { STRINGS } from '../../lib/strings'
 import { useBrowserStore } from '../../stores/useBrowserStore'
@@ -50,6 +51,7 @@ export function ProfileGrid(): React.JSX.Element {
   const remove = useProfileStore((state) => state.remove)
   const filtered = useFilteredProfiles()
   const nativeProfiles = useNativeProfileStore((state) => state.profiles)
+  const nativeRunning = useNativeProfileStore((state) => state.running)
   const nativeLoaded = useNativeProfileStore((state) => state.loaded)
   const filteredNative = useFilteredNativeProfiles()
   const browsers = useBrowserStore((state) => state.browsers)
@@ -158,6 +160,7 @@ export function ProfileGrid(): React.JSX.Element {
             key={`native:${profile.browserId}:${profile.dirName}`}
             profile={profile}
             browser={browserById.get(profile.browserId)}
+            running={nativeRunning.has(nativeProfileKey(profile.browserId, profile.dirName))}
             animateLayout={profiles.length + nativeProfiles.length <= 30}
           />
         ))}

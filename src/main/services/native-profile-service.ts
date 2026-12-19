@@ -2,7 +2,12 @@ import { existsSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AppError } from '@shared/errors'
-import { parseLocalState, type NativeProfileEntry } from '@shared/native-profiles'
+import {
+  nativeProfileKey,
+  parseActiveProfiles,
+  parseLocalState,
+  type NativeProfileEntry
+} from '@shared/native-profiles'
 import { privateSwitch } from '@shared/private-switch'
 import {
   BROWSER_IDS,
@@ -15,7 +20,9 @@ import * as browsersRepo from '../db/repos/browsers.repo'
 import * as nativeProfilesRepo from '../db/repos/native-profiles.repo'
 import { errorCode } from '../utils/fs'
 import * as log from '../utils/log'
+import { getNativeRootDirs } from '../utils/paths'
 import { spawnBrowser } from './browser-launcher'
+import { scanNow, setNativeWindowsListener } from './process-monitor'
 
 // Profile gốc của trình duyệt (S21, REVIEW D16).
 //
@@ -24,21 +31,8 @@ import { spawnBrowser } from './browser-launcher'
 // cứ gì (kể cả lockfile, Preferences). Profile gốc không nằm trong bảng
 // profiles và không đi qua launchProfile/closeProfile/deleteProfile/
 // updateProfile/runtime-registry/process-monitor.
-// Từ Local State chỉ lấy tên thư mục + name (parseLocalState); không đọc ra,
+// Từ Local State chỉ lấy tên thư mục, name và danh sách thư mục đang mở; không đọc ra,
 // gửi sang renderer hay ghi log email/tên tài khoản. Log chỉ ghi số lượng.
-
-/** Thư mục User Data mặc định của từng trình duyệt, tính từ LOCALAPPDATA. */
-const NATIVE_ROOT_PARTS: Record<BrowserId, string[]> = {
-  chrome: ['Google', 'Chrome', 'User Data'],
-  edge: ['Microsoft', 'Edge', 'User Data'],
-  coccoc: ['CocCoc', 'Browser', 'User Data']
-}
-
-function nativeRootDir(browserId: BrowserId): string | null {
-  const localAppData = process.env.LOCALAPPDATA
-  if (!localAppData) return null
-  return join(localAppData, ...NATIVE_ROOT_PARTS[browserId])
-}
 
 /** Lỗi đọc lần trước theo trình duyệt: chỉ ghi log khi lỗi mới hoặc đổi mã. */
 const lastReadError = new Map<BrowserId, string>()
@@ -58,8 +52,8 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  * - Bỏ mục mà thư mục profile không tồn tại (chỉ kiểm tra tồn tại, không đọc).
  */
 async function readBrowserNative(browserId: BrowserId): Promise<BrowserNativeRead> {
-  const root = nativeRootDir(browserId)
-  if (root === null) return { entries: [], unreadable: false }
+  const root = getNativeRootDirs()[browserId]
+  if (root === undefined) return { entries: [], unreadable: false }
   const localStatePath = join(root, 'Local State')
   if (!existsSync(localStatePath)) return { entries: [], unreadable: false }
 
@@ -107,13 +101,15 @@ let lastListLog = ''
 
 /** Danh sách profile gốc cả 3 trình duyệt, kèm ghi chú/lần mở cuối từ DB app. */
 export async function listNativeProfiles(): Promise<NativeProfileList> {
+  // Renderer gọi mỗi khi cửa sổ app được focus: quét ngay, lúc ở nền monitor giãn tới 10 giây.
+  void scanNow()
   const profiles: NativeProfile[] = []
   const unreadable: BrowserId[] = []
   const counts: string[] = []
   const reads = await Promise.all(BROWSER_IDS.map(readBrowserNative))
   // Đọc DB SAU khi đọc xong file: ghi chú vừa lưu trong lúc chờ không bị danh sách cũ đè lên.
   const metaByKey = new Map(
-    nativeProfilesRepo.list().map((meta) => [`${meta.browserId}:${meta.dirName}`, meta])
+    nativeProfilesRepo.list().map((meta) => [nativeProfileKey(meta.browserId, meta.dirName), meta])
   )
   // Thứ tự cố định Chrome → Edge → Cốc Cốc; trong mỗi loại parseLocalState đã sắp.
   for (const [index, browserId] of BROWSER_IDS.entries()) {
@@ -121,7 +117,7 @@ export async function listNativeProfiles(): Promise<NativeProfileList> {
     if (read.unreadable) unreadable.push(browserId)
     counts.push(`${browserId}=${read.entries.length}`)
     for (const entry of read.entries) {
-      const meta = metaByKey.get(`${browserId}:${entry.dirName}`)
+      const meta = metaByKey.get(nativeProfileKey(browserId, entry.dirName))
       profiles.push({
         browserId,
         dirName: entry.dirName,
@@ -136,8 +132,55 @@ export async function listNativeProfiles(): Promise<NativeProfileList> {
     lastListLog = summary
     log.info(`[native] Profile gốc: ${summary}`)
   }
-  return { profiles, unreadable }
+  return { profiles, unreadable, running: [...runningNative] }
 }
+
+// ---------- Trạng thái đang mở (chỉ đọc) ----------
+// Đang mở = tiến trình gốc của trình duyệt có cửa sổ (lượt quét 3s của monitor) VÀ profile nằm
+// trong last_active_profiles. Không đi qua runtime-registry: registry dùng để đóng process.
+
+/** Trình duyệt ghi Local State trễ tới ~10 giây: profile vừa mở từ app được coi là đang mở trước. */
+const LAUNCH_GRACE_MS = 15_000
+const recentLaunches = new Map<string, number>()
+let runningNative = new Set<string>()
+let nativeStatusNotifier: ((running: string[]) => void) | null = null
+
+export function setNativeStatusNotifier(fn: (running: string[]) => void): void {
+  nativeStatusNotifier = fn
+}
+
+/** Đọc lỗi (trình duyệt đang ghi) → null: giữ trạng thái lượt trước, 3 giây sau đọc lại. */
+async function readActiveProfiles(browserId: BrowserId): Promise<string[] | null> {
+  const root = getNativeRootDirs()[browserId]
+  if (root === undefined) return []
+  try {
+    return parseActiveProfiles(await readFile(join(root, 'Local State'), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+async function refreshNativeRunning(windows: BrowserId[]): Promise<void> {
+  const next = new Set<string>()
+  for (const browserId of windows) {
+    const active = await readActiveProfiles(browserId)
+    if (active === null) {
+      for (const key of runningNative) if (key.startsWith(`${browserId}:`)) next.add(key)
+    } else {
+      for (const dirName of active) next.add(nativeProfileKey(browserId, dirName))
+    }
+    for (const [key, at] of recentLaunches) {
+      if (Date.now() - at >= LAUNCH_GRACE_MS) recentLaunches.delete(key)
+      else if (key.startsWith(`${browserId}:`)) next.add(key)
+    }
+  }
+  const same = next.size === runningNative.size && [...next].every((key) => runningNative.has(key))
+  if (same) return
+  runningNative = next
+  nativeStatusNotifier?.([...next])
+}
+
+setNativeWindowsListener(refreshNativeRunning)
 
 /** Sửa ghi chú profile gốc; profile phải còn tồn tại trong Local State. */
 export async function updateNativeNotes(input: unknown): Promise<void> {
@@ -159,7 +202,7 @@ const launchingNative = new Set<string>()
  */
 export async function launchNativeProfile(input: unknown): Promise<{ pid: number }> {
   const opts = validateNativeLaunchOptions(input)
-  const key = `${opts.browserId}:${opts.dirName}`
+  const key = nativeProfileKey(opts.browserId, opts.dirName)
   if (launchingNative.has(key)) {
     throw new AppError('PROFILE_ALREADY_RUNNING')
   }
@@ -177,8 +220,11 @@ export async function launchNativeProfile(input: unknown): Promise<{ pid: number
     const child = await spawnBrowser(browser.exePath, args)
     // Process con thoát mã 0 sau ~0,1s là BÌNH THƯỜNG khi trình duyệt đang
     // mở sẵn (chuyển yêu cầu cho tiến trình chính): không báo lỗi, không
-    // attach registry, không theo dõi trạng thái profile gốc.
+    // attach registry.
     child.unref()
+    if (!opts.incognito) recentLaunches.set(key, Date.now())
+    // Quét sớm để thẻ chuyển "Đang chạy" ngay, không chờ lượt 3 giây.
+    setTimeout(() => void scanNow(), 1200)
     nativeProfilesRepo.upsertLastLaunched(opts.browserId, opts.dirName)
     log.info(`[native] Đã mở profile gốc ${opts.browserId} pid=${child.pid ?? '?'}`)
     return { pid: child.pid ?? 0 }

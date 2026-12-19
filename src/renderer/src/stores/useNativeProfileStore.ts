@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { EVENTS } from '@shared/ipc'
+import { nativeProfileKey } from '@shared/native-profiles'
 import { matchesSearch } from '@shared/search'
 import type { BrowserId, NativeProfile } from '@shared/types'
 import { toastError } from '../lib/errors'
@@ -11,6 +12,8 @@ import { useUIStore } from './useUIStore'
 interface NativeProfileState {
   profiles: NativeProfile[]
   unreadable: BrowserId[]
+  /** Khoá (nativeProfileKey) các profile gốc đang có cửa sổ mở. */
+  running: ReadonlySet<string>
   /** true sau lượt nạp đầu (kể cả lỗi): trước đó chưa được kết luận "chưa có profile nào". */
   loaded: boolean
   load: () => Promise<void>
@@ -37,6 +40,7 @@ function isValidationError(err: unknown): boolean {
 export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
   profiles: [],
   unreadable: [],
+  running: new Set(),
   loaded: false,
 
   load: async () => {
@@ -44,7 +48,11 @@ export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
     loadInFlight = true
     try {
       const result = await window.api.profiles.listNative()
-      set({ profiles: result.profiles, unreadable: result.unreadable })
+      set({
+        profiles: result.profiles,
+        unreadable: result.unreadable,
+        running: new Set(result.running)
+      })
       const key = [...result.unreadable].sort().join(',')
       if (key !== lastUnreadableKey) {
         lastUnreadableKey = key
@@ -112,6 +120,11 @@ export const useNativeProfileStore = create<NativeProfileState>((set, get) => ({
   }
 }))
 
+// Realtime: main báo toàn bộ danh sách đang mở mỗi khi có thay đổi.
+window.api.on(EVENTS.nativeStatusChanged, ({ running }) => {
+  useNativeProfileStore.setState({ running: new Set(running) })
+})
+
 // Nạp lại khi trình duyệt được kiểm tra lại và khi cửa sổ app được focus lại
 // (người dùng có thể vừa đổi tên/tạo profile trong trình duyệt). Chỉ đọc 3
 // file Local State nhỏ; không watcher, không polling, không nháy skeleton.
@@ -124,21 +137,24 @@ window.addEventListener('focus', () => {
 
 /**
  * Profile gốc đã lọc theo trình duyệt / nguồn / trạng thái / từ khoá.
- * Nguồn "App" hoặc lọc "Đang mở"/"Đã đóng" thì không hiện profile gốc
- * (app không biết trạng thái của chúng — S21).
  */
 export function useFilteredNativeProfiles(): NativeProfile[] {
   const profiles = useNativeProfileStore((state) => state.profiles)
+  const running = useNativeProfileStore((state) => state.running)
   const activeBrowser = useUIStore((state) => state.activeBrowser)
   const statusFilter = useUIStore((state) => state.statusFilter)
   const sourceFilter = useUIStore((state) => state.sourceFilter)
   const search = useUIStore((state) => state.search)
 
   return useMemo(() => {
-    if (sourceFilter === 'app' || statusFilter !== 'all') return []
+    if (sourceFilter === 'app') return []
     return profiles.filter((profile) => {
       if (activeBrowser !== null && profile.browserId !== activeBrowser) return false
+      if (statusFilter !== 'all') {
+        const isRunning = running.has(nativeProfileKey(profile.browserId, profile.dirName))
+        if (isRunning !== (statusFilter === 'running')) return false
+      }
       return matchesSearch(search, profile.name, profile.notes)
     })
-  }, [profiles, activeBrowser, statusFilter, sourceFilter, search])
+  }, [profiles, running, activeBrowser, statusFilter, sourceFilter, search])
 }
