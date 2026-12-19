@@ -9,7 +9,7 @@ import {
   type UpdateProfileInput
 } from '@shared/types'
 import { validateCreateProfileInput, validateUpdateProfileInput } from '@shared/validation'
-import { errorMessage } from '../../lib/errors'
+import { errorMessage, toastError } from '../../lib/errors'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
 import { useProfileStore } from '../../stores/useProfileStore'
@@ -38,6 +38,9 @@ function validationField(err: unknown): string | null {
   return typeof field === 'string' ? field : 'input'
 }
 
+/** Trường có chỗ hiện lỗi trong form; lỗi ở trường khác phải toast, không được im lặng. */
+const INLINE_ERROR_FIELDS = ['name', 'browserId', 'proxyId', 'notes']
+
 function fieldErrorMessage(field: string, err: unknown): string {
   return STRINGS.profile.fieldErrors[field] ?? errorMessage(err)
 }
@@ -45,10 +48,18 @@ function fieldErrorMessage(field: string, err: unknown): string {
 interface ProfileFormProps {
   /** null = tạo mới. Form được mount lại theo key ở host nên state luôn sạch. */
   profile: Profile | null
+  /** Đóng theo yêu cầu người dùng; host bỏ qua khi đang lưu. */
   onClose: () => void
+  onSaved: () => void
+  onSavingChange: (saving: boolean) => void
 }
 
-function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element {
+function ProfileForm({
+  profile,
+  onClose,
+  onSaved,
+  onSavingChange
+}: ProfileFormProps): React.JSX.Element {
   const isEdit = profile !== null
   const browsers = useBrowserStore((state) => state.browsers)
   const proxies = useProxyStore((state) => state.proxies)
@@ -83,6 +94,11 @@ function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element 
     })
   }
 
+  const showValidationError = (field: string, err: unknown): void => {
+    if (INLINE_ERROR_FIELDS.includes(field)) setErrors({ [field]: fieldErrorMessage(field, err) })
+    else toastError(err)
+  }
+
   const handleSubmit = async (): Promise<void> => {
     if (savingRef.current) return
     const input: CreateProfileInput = {
@@ -108,12 +124,13 @@ function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element 
       else validateCreateProfileInput(input)
     } catch (err) {
       const field = validationField(err) ?? 'input'
-      setErrors({ [field]: fieldErrorMessage(field, err) })
+      showValidationError(field, err)
       return
     }
 
     savingRef.current = true
     setSaving(true)
+    onSavingChange(true)
     setErrors({})
     try {
       const saved = isEdit ? await update(profile.id, patch) : await create(input)
@@ -123,14 +140,15 @@ function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element 
           ? STRINGS.profile.updatedToast(saved.name)
           : STRINGS.profile.createdToast(saved.name)
       })
-      onClose()
+      onSaved()
     } catch (err) {
       // VALIDATION_ERROR từ main hiện dưới đúng field; lỗi khác store đã toast.
       const field = validationField(err)
-      if (field !== null) setErrors({ [field]: fieldErrorMessage(field, err) })
+      if (field !== null) showValidationError(field, err)
     } finally {
       savingRef.current = false
       setSaving(false)
+      onSavingChange(false)
     }
   }
 
@@ -142,11 +160,12 @@ function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element 
       }}
       className="space-y-4"
     >
+      {/* Không dùng autoFocus: Modal tự focus ô đầu tiên. autoFocus chạy trước khi Modal
+          ghi nhớ nút đã mở nó, nên lúc đóng focus không quay lại được nút đó. */}
       <Field label={STRINGS.profile.nameLabel} required>
         <Input
           value={name}
           maxLength={80}
-          autoFocus
           placeholder={STRINGS.profile.namePlaceholder}
           error={errors.name}
           onChange={(event) => {
@@ -282,12 +301,18 @@ function ProfileForm({ profile, onClose }: ProfileFormProps): React.JSX.Element 
 
 /**
  * Host modal tạo/sửa profile theo modal state của useUIStore.
- * Form chỉ mount khi mở và key theo profile: sửa A đóng rồi mở tạo mới
- * (hoặc sửa B) luôn là form sạch, không sót dữ liệu cũ.
+ * Form key theo lần mở (openId): mở lại bất cứ lúc nào, kể cả khi hiệu ứng
+ * đóng chưa xong, luôn là form sạch, không sót dữ liệu cũ.
  */
 export function ProfileModal(): React.JSX.Element {
   const modal = useUIStore((state) => state.modal)
   const closeModal = useUIStore((state) => state.closeModal)
+  // Đang lưu thì Esc / bấm nền / nút × không đóng: đóng giữa chừng sẽ nuốt mất lỗi,
+  // và lúc lưu xong lại đóng nhầm modal khác vừa mở.
+  const savingRef = useRef(false)
+  const requestClose = (): void => {
+    if (!savingRef.current) closeModal()
+  }
   const open = modal.type === 'profile-create' || modal.type === 'profile-edit'
   const profile =
     modal.type === 'profile-edit' && typeof modal.payload === 'object' && modal.payload !== null
@@ -297,16 +322,20 @@ export function ProfileModal(): React.JSX.Element {
   return (
     <Modal
       open={open}
-      onClose={closeModal}
+      onClose={requestClose}
       width={560}
       title={profile !== null ? STRINGS.profile.editTitle : STRINGS.profile.createTitle}
       data-testid="profile-modal"
     >
       {open && (
         <ProfileForm
-          key={profile !== null ? `edit-${profile.id}` : 'create'}
+          key={modal.openId}
           profile={profile}
-          onClose={closeModal}
+          onClose={requestClose}
+          onSaved={closeModal}
+          onSavingChange={(saving) => {
+            savingRef.current = saving
+          }}
         />
       )}
     </Modal>

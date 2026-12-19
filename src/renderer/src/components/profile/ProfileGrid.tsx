@@ -18,9 +18,9 @@ const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4'
 
 function SkeletonCard(): React.JSX.Element {
   return (
-    <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
       <div className="flex items-center gap-3">
-        <Skeleton className="h-10 w-10 rounded-[10px]" />
+        <Skeleton className="h-10 w-10 rounded-md" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-4 w-2/3" />
           <Skeleton className="h-3 w-1/3" />
@@ -41,6 +41,7 @@ export function ProfileGrid(): React.JSX.Element {
   const profiles = useProfileStore((state) => state.profiles)
   const loading = useProfileStore((state) => state.loading)
   const statuses = useProfileStore((state) => state.statuses)
+  const deletingIds = useProfileStore((state) => state.deletingIds)
   const remove = useProfileStore((state) => state.remove)
   const filtered = useFilteredProfiles()
   const browsers = useBrowserStore((state) => state.browsers)
@@ -103,17 +104,9 @@ export function ProfileGrid(): React.JSX.Element {
         title={STRINGS.profile.noMatchTitle}
         description={STRINGS.profile.noMatchDescription}
         action={
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={clearFilters}>
-              {STRINGS.profile.clearFilter}
-            </Button>
-            <Button
-              leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => openModal('profile-create')}
-            >
-              {STRINGS.profile.createFirst}
-            </Button>
-          </div>
+          <Button variant="ghost" onClick={clearFilters}>
+            {STRINGS.profile.clearFilter}
+          </Button>
         }
       />
     )
@@ -129,6 +122,7 @@ export function ProfileGrid(): React.JSX.Element {
             proxy={profile.proxyId !== null ? proxyById.get(profile.proxyId) : undefined}
             browser={browserById.get(profile.browserId)}
             running={statuses[profile.id]?.running === true}
+            deleting={deletingIds.has(profile.id)}
             onDelete={(target) => void handleDelete(target)}
           />
         ))}

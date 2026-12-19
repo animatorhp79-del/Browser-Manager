@@ -6,10 +6,10 @@ import { TitleBar } from './components/layout/TitleBar'
 import { ProfileGrid } from './components/profile/ProfileGrid'
 import { ProfileModal } from './components/profile/ProfileModal'
 import { ConfirmHost } from './components/ui/ConfirmDialog'
+import { hasOpenModal } from './components/ui/modal-stack'
 import { ToastStack } from './components/ui/ToastStack'
 import { errorMessage } from './lib/errors'
 import { useBrowserStore } from './stores/useBrowserStore'
-import { useConfirmStore } from './stores/useConfirmStore'
 import { useProfileStore } from './stores/useProfileStore'
 import { useProxyStore } from './stores/useProxyStore'
 import { pushToast } from './stores/useToastStore'
@@ -49,12 +49,13 @@ function App(): React.JSX.Element {
   }, [loadBrowsers, loadProfiles, loadProxies, syncTheme])
 
   // Ctrl+N mở tạo profile, chỉ khi không có modal/confirm nào đang mở.
+  // Hỏi modal-stack (cái đang hiện thật) chứ không hỏi useUIStore.modal: loại modal
+  // chưa có giao diện (launch/proxy/settings) sẽ kẹt trong store và làm chết phím tắt.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!event.ctrlKey || event.altKey || event.metaKey) return
+      if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
       if (event.key.toLowerCase() !== 'n') return
-      if (useUIStore.getState().modal.type !== 'none') return
-      if (useConfirmStore.getState().open) return
+      if (hasOpenModal()) return
       event.preventDefault()
       useUIStore.getState().openModal('profile-create')
     }
@@ -69,7 +70,7 @@ function App(): React.JSX.Element {
         <Sidebar />
         <main className="flex min-w-0 flex-1 flex-col">
           <Header />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-6 pt-1">
             <ProfileGrid />
           </div>
         </main>

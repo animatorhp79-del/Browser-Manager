@@ -9,6 +9,8 @@ export type ModalType = 'none' | 'profile-create' | 'profile-edit' | 'launch' | 
 export interface ModalState {
   type: ModalType
   payload?: unknown
+  /** Tăng mỗi lần mở — dùng làm key để form luôn mount mới, kể cả khi mở lại lúc đang chạy hiệu ứng đóng. */
+  openId: number
 }
 
 interface UIState {
@@ -48,7 +50,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   activeBrowser: null,
   search: '',
   statusFilter: 'all',
-  modal: { type: 'none' },
+  modal: { type: 'none', openId: 0 },
 
   syncTheme: async () => {
     const request = themeRequest
@@ -91,6 +93,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   setSearch: (search) => set({ search }),
   setStatusFilter: (statusFilter) => set({ statusFilter }),
   clearFilters: () => set({ activeBrowser: null, search: '', statusFilter: 'all' }),
-  openModal: (type, payload) => set({ modal: { type, payload } }),
-  closeModal: () => set({ modal: { type: 'none' } })
+  openModal: (type, payload) => set({ modal: { type, payload, openId: get().modal.openId + 1 } }),
+  closeModal: () => set({ modal: { type: 'none', openId: get().modal.openId } })
 }))

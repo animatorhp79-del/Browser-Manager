@@ -44,7 +44,7 @@ export function Header(): React.JSX.Element {
   const activeName = browsers.find((browser) => browser.id === activeBrowser)?.displayName
 
   return (
-    <div className="shrink-0 px-8 pb-4 pt-6">
+    <div className="shrink-0 px-8 pb-3 pt-6">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.01em]">

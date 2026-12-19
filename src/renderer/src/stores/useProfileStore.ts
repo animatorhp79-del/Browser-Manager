@@ -8,6 +8,8 @@ import { useUIStore } from './useUIStore'
 interface ProfileState {
   profiles: Profile[]
   loading: boolean
+  /** Profile đang xoá (file bị khoá thì mất ~2 giây): card khoá nút trong lúc chờ. */
+  deletingIds: ReadonlySet<string>
   /** Trạng thái chạy realtime — S15 nối process monitor, tạm thời rỗng. */
   statuses: Record<string, ProfileStatus>
   load: () => Promise<void>
@@ -28,7 +30,9 @@ function isValidationError(err: unknown): boolean {
 
 export const useProfileStore = create<ProfileState>((set, get) => ({
   profiles: [],
-  loading: false,
+  // true ngay từ đầu: lần vẽ đầu tiên hiện skeleton, không nháy "Chưa có profile nào".
+  loading: true,
+  deletingIds: new Set(),
   statuses: {},
 
   load: async () => {
@@ -68,6 +72,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   remove: async (id) => {
+    if (get().deletingIds.has(id)) return false
+    set({ deletingIds: new Set(get().deletingIds).add(id) })
     try {
       await window.api.profiles.delete(id)
       set({ profiles: get().profiles.filter((item) => item.id !== id) })
@@ -76,6 +82,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       // Xoá thất bại: giữ nguyên state nên card không biến mất.
       toastError(err)
       return false
+    } finally {
+      const deletingIds = new Set(get().deletingIds)
+      deletingIds.delete(id)
+      set({ deletingIds })
     }
   }
 }))

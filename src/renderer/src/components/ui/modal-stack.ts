@@ -40,6 +40,11 @@ export function unregisterModal(id: string, dialog: HTMLElement | null): HTMLEle
   return null
 }
 
+/** Có modal/confirm nào đang thật sự hiển thị không (phím tắt toàn cục dùng). */
+export function hasOpenModal(): boolean {
+  return stack.length > 0
+}
+
 export function isTopModal(id: string): boolean {
   return stack.length > 0 && stack[stack.length - 1].id === id
 }
