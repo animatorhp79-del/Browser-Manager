@@ -35,6 +35,9 @@ export function applyTheme(theme: Theme): void {
 // Chỉ lượt đổi theme mới nhất mới được hoàn tác khi setSettings lỗi,
 // tránh lượt cũ ghi đè lựa chọn mới hơn của người dùng.
 let themeRequest = 0
+// Theme đã chắc chắn nằm trong DB. Hoàn tác về đây chứ không về "theme ngay trước đó":
+// bấm 2 lần liên tiếp mà cả 2 lượt ghi đều lỗi thì theme ngay trước đó chưa từng được lưu.
+let savedTheme: Theme = window.api.initialTheme
 
 export const useUIStore = create<UIState>((set, get) => ({
   // initialTheme do main đọc từ DB và truyền qua preload (REVIEW D10),
@@ -46,8 +49,12 @@ export const useUIStore = create<UIState>((set, get) => ({
   modal: { type: 'none' },
 
   syncTheme: async () => {
+    const request = themeRequest
     try {
       const settings = await window.api.app.getSettings()
+      // Người dùng đã đổi theme trong lúc chờ → giá trị vừa đọc là cũ, bỏ qua.
+      if (request !== themeRequest) return
+      savedTheme = settings.theme
       if (settings.theme !== get().theme) {
         applyTheme(settings.theme)
         set({ theme: settings.theme })
@@ -58,20 +65,20 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   setTheme: async (theme) => {
-    const previous = get().theme
-    if (theme === previous) return
+    if (theme === get().theme) return
     const request = ++themeRequest
     // Cập nhật DOM ngay cho cảm giác tức thì, rồi mới ghi DB.
     applyTheme(theme)
     set({ theme })
     try {
       await window.api.app.setSettings({ theme })
+      savedTheme = theme
     } catch (err) {
       // S08 chưa có toast nên ghi log; theme quay về cũ cả DOM lẫn store.
       console.error('[theme] Không lưu được giao diện, quay về theme cũ:', err)
       if (request === themeRequest) {
-        applyTheme(previous)
-        set({ theme: previous })
+        applyTheme(savedTheme)
+        set({ theme: savedTheme })
       }
     }
   },

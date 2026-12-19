@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const PORT = 9223
+const PORT = Number(process.env.CDP_PORT ?? 9223)
 const MODE = process.argv[2] ?? 'main'
 const SHOT_DIR = process.argv[3] ?? tmpdir()
 

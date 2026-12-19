@@ -3,7 +3,6 @@ import { Copy, Layers, Minus, Square, X } from 'lucide-react'
 import { EVENTS } from '@shared/ipc'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
-import { FOCUS_RING } from '../ui/focusRing'
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties
@@ -24,7 +23,8 @@ function WinBtn({ label, close = false, onClick, children }: WinBtnProps): React
       onClick={onClick}
       className={cn(
         'flex h-10 w-11 items-center justify-center text-[var(--text-secondary)] transition-colors duration-150',
-        FOCUS_RING,
+        // Ring nằm trong nút: ring ngoài sẽ bị mép cửa sổ cắt mất.
+        'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-solid)]',
         close
           ? 'hover:bg-[var(--danger)] hover:text-white'
           : 'hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
@@ -67,7 +67,7 @@ export function TitleBar(): React.JSX.Element {
       className="flex h-10 shrink-0 select-none items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-base)] pl-3"
     >
       <div className="flex items-center gap-2">
-        <div className="flex h-5 w-5 items-center justify-center rounded bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)]">
+        <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)]">
           <Layers className="h-3 w-3 text-white" />
         </div>
         <span className="text-base font-semibold tracking-tight">{STRINGS.app.name}</span>

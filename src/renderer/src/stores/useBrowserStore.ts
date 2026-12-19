@@ -9,6 +9,14 @@ interface BrowserState {
   redetect: () => Promise<void>
 }
 
+/**
+ * Chắc chắn chưa cài: đã dò xong và không thấy. Lần mở app đầu tiên DB mới seed
+ * installed=0 nhưng chưa dò (lastCheckedAt null) thì chưa được cảnh báo.
+ */
+export function isBrowserMissing(browser: BrowserInfo): boolean {
+  return !browser.installed && browser.lastCheckedAt !== null
+}
+
 export const useBrowserStore = create<BrowserState>((set) => ({
   browsers: [],
   loading: false,

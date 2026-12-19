@@ -3,7 +3,7 @@ import { AlertTriangle, Globe, Layers, Moon, Settings, Sun } from 'lucide-react'
 import { BROWSER_IDS } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
-import { useBrowserStore } from '../../stores/useBrowserStore'
+import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
 import { SectionLabel } from '../ui/SectionLabel'
@@ -34,7 +34,7 @@ function SidebarItem({
       aria-current={active || undefined}
       title={warning ? STRINGS.sidebar.notInstalled : undefined}
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-base transition-colors duration-150',
+        'group flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-base transition-colors duration-150',
         FOCUS_RING,
         active
           ? 'bg-[var(--accent-soft)] text-[var(--accent-solid)]'
@@ -51,7 +51,7 @@ function SidebarItem({
       {count !== undefined && (
         <span
           className={cn(
-            'rounded-md px-1.5 py-0.5 text-[11px] font-medium',
+            'rounded-sm px-1.5 py-0.5 text-[11px] font-medium',
             active
               ? 'bg-[color-mix(in_srgb,var(--accent-solid)_20%,transparent)]'
               : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -98,7 +98,7 @@ export function Sidebar(): React.JSX.Element {
               icon={<BrowserIcon id={browser.id} size={18} />}
               label={browser.displayName}
               count={0}
-              warning={!browser.installed}
+              warning={isBrowserMissing(browser)}
             />
           ))}
         </div>
@@ -123,7 +123,7 @@ export function Sidebar(): React.JSX.Element {
             type="button"
             onClick={() => openModal('settings')}
             className={cn(
-              'flex flex-1 items-center gap-2 rounded-lg px-2 py-2 text-base text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
+              'flex flex-1 items-center gap-2 rounded-md px-2 py-2 text-base text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
               FOCUS_RING
             )}
           >
