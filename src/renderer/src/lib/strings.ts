@@ -115,7 +115,9 @@ export const STRINGS = {
       blockLocationDefault: 'Chặn vị trí',
       clearPassword: 'Xoá mật khẩu',
       proxyId: 'Proxy',
-      userDataDir: 'Thư mục dữ liệu'
+      userDataDir: 'Thư mục dữ liệu',
+      id: 'Mã',
+      search: 'Tìm kiếm'
     }
   }
 } as const

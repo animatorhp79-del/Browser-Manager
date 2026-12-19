@@ -5,6 +5,13 @@ import type { BrowserInfo } from '@shared/types'
 import { getStartupWarnings } from '../db/index'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import { detectBrowsers } from '../services/browser-detector'
+import {
+  createProfile,
+  deleteProfile,
+  getProfile,
+  listProfiles,
+  updateProfile
+} from '../services/profile-service'
 import { getSettings, updateSettings } from '../services/settings-service'
 import { getUserDataDir } from '../utils/paths'
 import { wrapHandler } from './wrap'
@@ -46,15 +53,32 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     wrapHandler(() => browsersRepo.list())
   )
 
-  // Profiles / Proxies — stub, làm ở S09 / S11.
-  ipcMain.handle(IPC.profiles.list, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.profiles.get, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.profiles.create, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.profiles.update, wrapHandler(notImplemented))
-  ipcMain.handle(IPC.profiles.delete, wrapHandler(notImplemented))
+  // Profiles — thật (S09); launch/close/statuses vẫn stub tới S14/S15.
+  ipcMain.handle(
+    IPC.profiles.list,
+    wrapHandler((filter: unknown) => listProfiles(filter))
+  )
+  ipcMain.handle(
+    IPC.profiles.get,
+    wrapHandler((id: unknown) => getProfile(id))
+  )
+  ipcMain.handle(
+    IPC.profiles.create,
+    wrapHandler((input: unknown) => createProfile(input))
+  )
+  ipcMain.handle(
+    IPC.profiles.update,
+    wrapHandler((id: unknown, patch: unknown) => updateProfile(id, patch))
+  )
+  ipcMain.handle(
+    IPC.profiles.delete,
+    wrapHandler((id: unknown) => deleteProfile(id))
+  )
   ipcMain.handle(IPC.profiles.launch, wrapHandler(notImplemented))
   ipcMain.handle(IPC.profiles.close, wrapHandler(notImplemented))
   ipcMain.handle(IPC.profiles.statuses, wrapHandler(notImplemented))
+
+  // Proxies — stub, làm ở S11.
   ipcMain.handle(IPC.proxies.list, wrapHandler(notImplemented))
   ipcMain.handle(IPC.proxies.create, wrapHandler(notImplemented))
   ipcMain.handle(IPC.proxies.update, wrapHandler(notImplemented))

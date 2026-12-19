@@ -3,6 +3,7 @@ import {
   BROWSER_IDS,
   PROXY_TYPES,
   type AppSettings,
+  type BrowserId,
   type CreateProfileInput,
   type ProxyInput,
   type UpdateProfileInput
@@ -86,6 +87,23 @@ export function validateProxyInput(input: unknown): asserts input is ProxyInput 
   if (input.username !== undefined) checkNullableString(input.username, 'username')
   if (input.password !== undefined) checkNullableString(input.password, 'password')
   if (input.clearPassword !== undefined) checkBoolean(input.clearPassword, 'clearPassword')
+}
+
+/** Bộ lọc danh sách profile (S09): chỉ lấy browserId/search hợp lệ; status bỏ qua (renderer tự lọc). */
+export function validateProfileFilter(input: unknown): { browserId?: BrowserId; search?: string } {
+  // preload luôn truyền filter kể cả khi undefined; qua IPC có thể thành null.
+  if (input === undefined || input === null) return {}
+  if (!isRecord(input)) fail('input')
+  const filter: { browserId?: BrowserId; search?: string } = {}
+  if (input.browserId !== undefined) {
+    checkOneOf(input.browserId, BROWSER_IDS, 'browserId')
+    filter.browserId = input.browserId as BrowserId
+  }
+  if (input.search !== undefined) {
+    if (typeof input.search !== 'string') fail('search')
+    filter.search = input.search
+  }
+  return filter
 }
 
 /** Patch settings (S05): chỉ nhận key đã biết; theme ∈ 'dark'|'light'. */
