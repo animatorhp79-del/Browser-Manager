@@ -34,7 +34,8 @@ export const IPC = {
     create: 'proxies:create',
     update: 'proxies:update',
     delete: 'proxies:delete',
-    test: 'proxies:test'
+    test: 'proxies:test',
+    testDraft: 'proxies:test-draft'
   },
   app: {
     openDataFolder: 'app:open-data-folder',
@@ -101,6 +102,8 @@ export interface Api {
     /** Xoá proxy, trả số profile bị gỡ proxy (FK SET NULL) để renderer báo (S11). */
     delete(id: string): Promise<{ affectedProfiles: number }>
     test(id: string): Promise<ProxyTestResult>
+    /** Test proxy chưa lưu (form tạo/sửa ở S13) — không ghi DB. */
+    testDraft(input: ProxyInput): Promise<ProxyTestResult>
   }
   app: {
     openDataFolder(): Promise<void>

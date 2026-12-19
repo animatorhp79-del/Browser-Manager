@@ -52,7 +52,8 @@ const api: Api = {
     create: (input) => invoke(IPC.proxies.create, input),
     update: (id, patch) => invoke(IPC.proxies.update, id, patch),
     delete: (id) => invoke(IPC.proxies.delete, id),
-    test: (id) => invoke(IPC.proxies.test, id)
+    test: (id) => invoke(IPC.proxies.test, id),
+    testDraft: (input) => invoke(IPC.proxies.testDraft, input)
   },
   app: {
     openDataFolder: () => invoke(IPC.app.openDataFolder),

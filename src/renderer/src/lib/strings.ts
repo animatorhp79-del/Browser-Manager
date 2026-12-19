@@ -96,7 +96,17 @@ export const STRINGS = {
   },
   proxy: {
     optionLabel: (name: string, host: string, port: number, type: string): string =>
-      `${name} — ${host}:${port} (${type.toUpperCase()})`
+      `${name} — ${host}:${port} (${type.toUpperCase()})`,
+    // Mã lỗi test proxy (REVIEW D12) → tiếng Việt; S13 hiển thị kèm detail nếu cần.
+    testErrors: {
+      REFUSED: 'Proxy từ chối kết nối',
+      TIMEOUT: 'Proxy không phản hồi (quá thời gian chờ)',
+      AUTH_FAILED: 'Sai tên đăng nhập hoặc mật khẩu proxy',
+      NOT_FOUND: 'Không tìm thấy host',
+      SOCKS_AUTH_FAILED: 'Xác thực SOCKS thất bại',
+      BAD_RESPONSE: 'Proxy trả về dữ liệu không hợp lệ',
+      OTHER: 'Không thể kết nối proxy'
+    } as Record<string, string>
   },
   launch: {},
   toast: {

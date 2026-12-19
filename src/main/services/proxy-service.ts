@@ -17,7 +17,7 @@ export interface ProxyWithSecret extends Proxy {
 }
 
 /** id từ IPC: phải là chuỗi không rỗng, sai kiểu → VALIDATION_ERROR (AGENTS 4b.3). */
-function checkId(id: unknown): string {
+export function checkProxyId(id: unknown): string {
   if (typeof id !== 'string' || id.length === 0) {
     throw new AppError('VALIDATION_ERROR', { field: 'id' })
   }
@@ -30,7 +30,8 @@ function checkId(id: unknown): string {
  * KHÔNG tự lowercase type — validation đòi đúng giá trị trong PROXY_TYPES.
  * Không trim password (khoảng trắng có thể là một phần mật khẩu).
  */
-function normalizeProxyInput(input: unknown): unknown {
+/** Dùng chung cho create/update và testDraft (S12) — cùng một cách chuẩn hoá. */
+export function normalizeProxyInput(input: unknown): unknown {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input
   const normalized: Record<string, unknown> = { ...(input as Record<string, unknown>) }
   for (const field of ['name', 'host', 'username'] as const) {
@@ -50,7 +51,7 @@ export function listProxies(): Proxy[] {
 }
 
 export function getProxyPublic(id: unknown): Proxy | null {
-  const row = proxiesRepo.get(checkId(id))
+  const row = proxiesRepo.get(checkProxyId(id))
   return row ? proxiesRepo.toPublicProxy(row) : null
 }
 
@@ -87,7 +88,7 @@ export function createProxy(input: unknown): Proxy {
  * cấu hình cũ tới khi mở lại (forwarder ở S16 sẽ xử lý).
  */
 export function updateProxy(id: unknown, input: unknown): Proxy {
-  const proxyId = checkId(id)
+  const proxyId = checkProxyId(id)
   const existing = proxiesRepo.get(proxyId)
   if (!existing) throw new AppError('PROXY_NOT_FOUND')
 
@@ -140,7 +141,7 @@ export function updateProxy(id: unknown, input: unknown): Proxy {
  * FK profiles.proxy_id ON DELETE SET NULL tự gỡ proxy khỏi profile.
  */
 export function deleteProxy(id: unknown): { affectedProfiles: number } {
-  const proxyId = checkId(id)
+  const proxyId = checkProxyId(id)
   return getDb().transaction(() => {
     if (!proxiesRepo.get(proxyId)) throw new AppError('PROXY_NOT_FOUND')
     const affectedProfiles = proxiesRepo.countProfilesUsingProxy(proxyId)

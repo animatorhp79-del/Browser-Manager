@@ -96,12 +96,27 @@ export interface LaunchOptions {
   blockLocation: boolean
 }
 
+/**
+ * Mã lỗi test proxy (REVIEW D12): main chỉ trả MÃ + detail gốc,
+ * câu tiếng Việt nằm ở renderer (lib/strings.ts), S13 hiển thị.
+ */
+export type ProxyTestErrorCode =
+  | 'REFUSED'
+  | 'TIMEOUT'
+  | 'AUTH_FAILED'
+  | 'NOT_FOUND'
+  | 'SOCKS_AUTH_FAILED'
+  | 'BAD_RESPONSE'
+  | 'OTHER'
+
 export interface ProxyTestResult {
   ok: boolean
   ip?: string
   country?: string
   latencyMs?: number
-  error?: string
+  error?: ProxyTestErrorCode
+  /** Thông báo gốc từ thư viện/hệ điều hành (đã che mật khẩu), để log/tooltip. */
+  detail?: string
 }
 
 export interface ProfileStatus {
