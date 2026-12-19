@@ -3,6 +3,10 @@ import { AppError } from '@shared/errors'
 import * as log from './log'
 
 // Mã hoá mật khẩu proxy bằng safeStorage của Electron (DPAPI trên Windows, S11).
+// Khoá mã hoá nằm trong file "Local State" cùng thư mục dữ liệu, KHÔNG nằm trong DB: chỉ chép
+// browser-manager.db đi nơi khác thì không giải mã được. Lần mở app đầu tiên, Chromium ghi khoá
+// xuống đĩa sau ~10s (hoặc khi thoát bằng app.quit()); bị kill / app.exit() trước đó thì mật khẩu
+// vừa lưu thành không giải mã được → decryptPassword trả null, người dùng phải nhập lại.
 // Chỉ gọi sau app ready. Không bao giờ log mật khẩu hay chuỗi đã mã hoá (AGENTS 4b.10).
 
 export function isEncryptionAvailable(): boolean {

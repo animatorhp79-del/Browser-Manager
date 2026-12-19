@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { toastError } from '../lib/errors'
 import type { Proxy } from '@shared/types'
 
 interface ProxyState {
@@ -9,7 +10,7 @@ interface ProxyState {
 
 /**
  * Store proxy tối thiểu cho S10 (hiển thị trên card + select trong modal).
- * proxies:* chưa có tới S11 nên load() bắt lỗi im lặng, proxies = [].
+ * Tải lỗi → toast và giữ danh sách cũ (trả [] thì card/modal báo nhầm "proxy không còn tồn tại").
  * S13 sẽ mở rộng CRUD.
  */
 export const useProxyStore = create<ProxyState>((set) => ({
@@ -20,8 +21,8 @@ export const useProxyStore = create<ProxyState>((set) => ({
     set({ loading: true })
     try {
       set({ proxies: await window.api.proxies.list() })
-    } catch {
-      set({ proxies: [] })
+    } catch (err) {
+      toastError(err)
     } finally {
       set({ loading: false })
     }

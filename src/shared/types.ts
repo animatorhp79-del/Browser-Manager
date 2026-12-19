@@ -41,7 +41,8 @@ export interface Proxy {
 
 /**
  * Input tạo/sửa proxy.
- * Khi sửa: password rỗng/undefined = giữ nguyên; có giá trị = thay mới;
+ * Khi sửa: username undefined = giữ nguyên, '' hoặc null = xoá;
+ * password rỗng/undefined = giữ nguyên; có giá trị = thay mới;
  * clearPassword = true = xoá mật khẩu (REVIEW D7).
  */
 export interface ProxyInput {

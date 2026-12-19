@@ -72,14 +72,27 @@ export function validateUpdateProfileInput(input: unknown): asserts input is Upd
   checkOptionalProfileFields(input)
 }
 
-/** Tạo/sửa proxy (form luôn gửi đủ trường). */
+/** Tên miền (kể cả có dấu), IPv4, hoặc IPv6 trong ngoặc vuông: [2001:db8::1]. */
+const HOST_PATTERN = /^(?:[\p{L}\p{N}._-]+|\[[0-9a-f.]*:[0-9a-f:.]+\])$/iu
+const HOST_MAX = 253
+
+/**
+ * Host được ghép thẳng vào --proxy-server=type://host:port (S14) và URL upstream (S12/S16),
+ * nên không nhận "http://…", "host:port", "user:pass@host", hay ";" "," (Chromium hiểu là
+ * danh sách nhiều proxy). Dán cả chuỗi thì form S13 tự tách trước khi gửi.
+ */
+function checkHost(value: unknown): void {
+  if (typeof value !== 'string' || value.length > HOST_MAX || !HOST_PATTERN.test(value)) {
+    fail('host')
+  }
+}
+
+/** Tạo/sửa proxy. name/type/host/port luôn bắt buộc; username/password bỏ trống được. */
 export function validateProxyInput(input: unknown): asserts input is ProxyInput {
   if (!isRecord(input)) fail('input')
   checkName(input.name)
   checkOneOf(input.type, PROXY_TYPES, 'type')
-  if (typeof input.host !== 'string' || input.host.length === 0 || /\s/.test(input.host)) {
-    fail('host')
-  }
+  checkHost(input.host)
   const port = input.port
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) {
     fail('port')

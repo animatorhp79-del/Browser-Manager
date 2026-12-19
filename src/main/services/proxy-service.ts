@@ -93,7 +93,8 @@ export function updateProxy(id: unknown, input: unknown): Proxy {
 
   const normalized = normalizeProxyInput(input)
   validateProxyInput(normalized)
-  const username = normalized.username ?? null
+  // Không gửi username = giữ nguyên (như password); null = xoá ('' đã chuẩn hoá thành null).
+  const username = normalized.username === undefined ? existing.username : normalized.username
 
   let passwordEnc: string | null | undefined
   let passwordChanged = false
