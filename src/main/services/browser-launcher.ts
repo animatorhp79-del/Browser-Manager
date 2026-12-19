@@ -6,7 +6,7 @@ import { AppError } from '@shared/errors'
 import { validateLaunchOptions } from '@shared/validation'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import * as profilesRepo from '../db/repos/profiles.repo'
-import { errorCode } from '../utils/fs'
+import { errorCode, isPermissionError } from '../utils/fs'
 import * as log from '../utils/log'
 import { mergePreferences } from './prefs-manager'
 import { getProxyWithSecret, type ProxyWithSecret } from './proxy-service'
@@ -55,10 +55,26 @@ function buildArgs(
   return args
 }
 
+/**
+ * Môi trường cho trình duyệt: bỏ __COMPAT_LAYER (Windows gắn vào app đang chạy qua lớp tương
+ * thích, process con thừa kế). Edge thấy biến này thì tự mở lại thành process KHÁC và process
+ * ta giữ thoát ngay → app tưởng profile đã đóng trong khi cửa sổ vẫn mở.
+ */
+function browserEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toUpperCase() !== '__COMPAT_LAYER')
+  )
+}
+
 /** Spawn và chờ sự kiện 'spawn'/'error' để biết chắc process đã lên hay lỗi ngay. */
 function spawnBrowser(exePath: string, args: string[]): Promise<ChildProcess> {
   return new Promise((resolve, reject) => {
-    const child = spawn(exePath, args, { detached: true, stdio: 'ignore', windowsHide: false })
+    const child = spawn(exePath, args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+      env: browserEnv()
+    })
     child.once('error', (err) => {
       reject(new AppError('SPAWN_FAILED', { err: err.message }))
     })
@@ -125,15 +141,21 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
     // Một lần mergePreferences: geolocation theo D5 (chặn = 2, không chặn =
     // xoá key, KHÔNG ghi 0) + exit_type/exited_cleanly theo D14 để không hiện
     // hộp "Khôi phục trang" sau khi bị đóng cưỡng bức.
-    await mergePreferences(profile.userDataDir, {
-      profile: {
-        exit_type: 'Normal',
-        exited_cleanly: true,
-        default_content_setting_values: {
-          geolocation: opts.blockLocation ? 2 : undefined
+    try {
+      await mergePreferences(profile.userDataDir, {
+        profile: {
+          exit_type: 'Normal',
+          exited_cleanly: true,
+          default_content_setting_values: {
+            geolocation: opts.blockLocation ? 2 : undefined
+          }
         }
-      }
-    })
+      })
+    } catch (err) {
+      // File bị khoá / thiếu quyền (đã thử lại 3 lần): báo đúng nguyên nhân thay vì UNKNOWN.
+      if (isPermissionError(err)) throw new AppError('DIR_PERMISSION_DENIED')
+      throw err
+    }
 
     const args = buildArgs(profile.userDataDir, opts.incognito, proxy)
     const child = await spawnBrowser(browser.exePath, args)

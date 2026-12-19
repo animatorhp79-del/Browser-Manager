@@ -38,7 +38,8 @@ Ngoài ra mỗi Chrome có hàng chục process con (renderer, gpu…) cùng man
 
 ### A4. Đóng profile bằng `process.kill(pid,'SIGTERM')`
 Trên Windows SIGTERM = kill cứng → mất session/cookie chưa ghi, Chrome báo "khôi phục trang".
-**QUYẾT ĐỊNH D4:** `taskkill /PID <pid> /T` (không `/F`, gửi WM_CLOSE → đóng êm) → chờ 5s → nếu còn sống mới `taskkill /PID <pid> /T /F`.
+**QUYẾT ĐỊNH D4:** ~~`taskkill /PID <pid> /T`~~ → *(sửa sau review S14, đã đo trên Chrome 159/Edge 159/Cốc Cốc 156)* `taskkill /PID <pid>` (**KHÔNG `/T`**, không `/F`; gửi WM_CLOSE → đóng êm, thường < 2s) → sau 2,5s còn sống thì gửi lại 1 lần (khi đo, thỉnh thoảng lần gửi đầu trả về 0 nhưng trình duyệt không đóng, chưa rõ nguyên nhân) → hết 5s còn sống mới `taskkill /PID <pid> /T /F`.
+Lý do bỏ `/T`: process con không có cửa sổ nên taskkill không `/F` báo lỗi (mã 128) và KHÔNG gửi lệnh đóng cho process chính → lần nào cũng rơi xuống `/F`, mất session/cookie chưa ghi.
 
 ### A5. Giá trị geolocation = 0
 Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.

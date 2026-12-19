@@ -126,7 +126,8 @@ async function taskkill(pid, force) {
   try {
     await execFileAsync('taskkill', args)
     return true
-  } catch {
+  } catch (err) {
+    console.log(`INFO taskkill ${args.join(' ')} lỗi mã ${err.code}`)
     return false
   }
 }
@@ -446,6 +447,8 @@ try {
       await sleep(500)
     }
   }
+  const bStatus = (await statuses())[chromeB.id]
+  console.log(`INFO B: pidB=${pidB} status=${JSON.stringify(bStatus)} process thật=${(await processCommandLine(pidB)) ? 'CÒN' : 'đã tắt'}`)
   check('đóng Chrome B → statuses về đóng (child exit)', !(await statuses())[chromeB.id]?.running, closedB ? 'đóng mềm' : 'phải kill cứng')
   await sleep(600)
   const cardB = await evaluate(`(() => {
@@ -546,6 +549,7 @@ try {
   check('thư mục dữ liệu tạm có dấu cách (biên đường dẫn)', DATA_DIR.includes(' '), DATA_DIR)
   check('Preferences proxy còn session startup_urls sau merge', existsSync(join(proxyDefaultDir, 'Preferences')))
 } finally {
+  console.log(readFileSync(join(DATA_DIR, 'logs', 'app.log'), 'utf8').split('\n').filter((l) => l.includes('launcher')).join('\n'))
   // Đóng sạch mọi browser test đã mở.
   const st = await statuses().catch(() => ({}))
   for (const s of Object.values(st)) if (s.pid) launchedPids.add(s.pid)

@@ -22,7 +22,7 @@ Việc cần làm:
    - Kết hợp với child 'exit' từ launcher: khi child exit, KHÔNG detach ngay — chạy scan ngay lập tức để xác nhận (tránh trường hợp launcher process thoát nhưng browser vẫn chạy).
    - Khi detach → emit profile:closed {profileId} ngoài status-changed.
    - Chạy 1 lần scan ngay khi app khởi động (trước khi renderer hỏi statuses), để profile mồ côi hiện đúng.
-3. closeProfile(profileId) trong browser-launcher.ts (D4): lấy pid → `taskkill /PID <pid> /T` → poll tối đa 5s xem process còn không (dùng `process.kill(pid, 0)` bắt lỗi ESRCH, không parse output taskkill — output bị dịch theo ngôn ngữ Windows) → còn thì `taskkill /PID <pid> /T /F`. Không chạy → im lặng thành công. IPC profiles:close thật.
+3. closeProfile(profileId) trong browser-launcher.ts (D4): lấy pid → `taskkill /PID <pid>` (⚠ KHÔNG `/T`: có `/T` mà không `/F` thì taskkill báo lỗi 128 và không đóng gì cả — REVIEW D4 đã sửa) → sau 2,5s còn sống thì gửi lại 1 lần → poll tối đa 5s xem process còn không (dùng `process.kill(pid, 0)` bắt lỗi ESRCH, không parse output taskkill — output bị dịch theo ngôn ngữ Windows) → còn thì `taskkill /PID <pid> /T /F`. Không chạy → im lặng thành công. IPC profiles:close thật.
    - ⚠ PID có thể bị Windows tái sử dụng: trước khi taskkill, xác nhận lại pid đó vẫn là process của đúng user-data-dir (dùng kết quả scan mới nhất); không khớp → coi như đã đóng, KHÔNG kill.
 4. Renderer:
    - Nút "Đóng" trên card gọi close (loading tới khi status-changed về running=false hoặc timeout 8s).
