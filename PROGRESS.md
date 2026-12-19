@@ -25,7 +25,7 @@
 | S17 | Settings, single-instance, thoát app | [x] | 2026-12-19 | Settings 520px, single-instance C4, lưu window.bounds, focus redetect; typecheck+build pass |
 | S18 | Polish: motion, phím tắt, a11y, skeleton | [x] | 2026-12-19 | MotionConfig/reduced-motion, Ctrl+F/P, skeleton sidebar, ErrorBoundary + log IPC, xoá dev test S08; typecheck+build pass |
 | S19 | Đóng gói NSIS | [x] | 2026-12-19 | Bộ cài NSIS x64 123.598.700 byte (~117,9 MiB), cài/gỡ thật trên máy Phúc ALL PASS |
-| S20 | Nghiệm thu theo Acceptance Criteria | [ ] | 2026-12-19 | Nghiệm thu dở: 26 Đạt / 4 Chưa test / 0 Không đạt (ACCEPTANCE.md), bản 1.0.1; chờ Phúc test tay 4 mục |
+| S20 | Nghiệm thu theo Acceptance Criteria | [ ] | 2026-12-19 | Nghiệm thu dở: 26 Đạt / 2 Chưa test / 2 bỏ qua (ACCEPTANCE.md), bản 1.0.1; chờ Phúc test tay mục 7, 14 |
 
 ## Lệch spec đã chấp nhận
 _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
@@ -48,6 +48,7 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - Đã sửa theo review: profile có proxy vẫn LỘ IP THẬT qua WebRTC vì tên tham số trong REVIEW D13 (`--force-webrtc-ip-handling-policy`) bị Chrome/Edge/Cốc Cốc bỏ qua; các lát trước chỉ kiểm có tham số trong command line, không đo kết quả. Đổi sang `--webrtc-ip-handling-policy=disable_non_proxied_udp` (browser-launcher.ts, REVIEW D13, s14/s16-check). Profile đang mở phải đóng và mở lại mới có hiệu lực. Version 1.0.0 → 1.0.1; s19-check/s19-run đọc version từ package.json.
 - Bộ cài mới: release/1.0.1/browser-profile-manager-1.0.1-setup.exe, 122.570.379 byte, SHA256 4288E3A5E2F2EAC51E334F03B17614DF0EBD2B9BE2A40B7F0432BE16D0322CD6. Không dùng bản 1.0.0 nữa.
 - Người review đã chạy: typecheck + build + dist; `node scripts/dev/s20-review.mjs` (mới, ~30s): bản 1.0.0 FAIL WebRTC, bản 1.0.1 ALL PASS → mục 10, 16, 21, 26 Đạt, còn 4 mục (2, 7, 14, 29). s16-review, s19-review, s19-check ALL PASS. s14-review chạy chung với 2 bài khác thì 1 lần FAIL xoá profile (DIR_PERMISSION_DENIED, Chrome vừa đóng còn giữ file quá thời gian thử lại), chạy riêng 3/3 ALL PASS. CHƯA chạy lại s14-check, s16-check, s19-run.ps1.
+- 2026-12-19: người dùng chấp nhận bỏ qua mục 2 và 29 (không test). Còn mục 7 (proxy thương mại) và 14 (cài bằng giao diện) trước khi đánh dấu S20 [x].
 - Lỗi đã biết: không mới. Nợ kỹ thuật: không còn mục chưa gạch.
 
 ### S19 — Đóng gói NSIS — 2026-12-19

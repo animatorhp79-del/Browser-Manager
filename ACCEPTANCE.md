@@ -8,10 +8,10 @@
 > (proxy thương mại, máy sạch, nhìn bằng mắt trong phiên desktop) ghi
 > **Chưa test — cần người dùng** kèm bước test; không tự nhận Đạt.
 >
-> **Tổng kết sau review S20: 26 Đạt / 4 Chưa test / 0 Không đạt (30 tiêu chí).**
+> **Tổng kết sau review S20: 26 Đạt / 2 Chưa test / 2 bỏ qua (người dùng chấp nhận) / 0 Không đạt (30 tiêu chí).**
 > Review chạy `scripts/dev/s20-review.mjs` trên bản đóng gói + Chrome thật trong
 > phiên desktop: mục 10, 16, 21 đạt; mục 26 lúc đầu KHÔNG đạt (lộ IP thật), đã sửa ở 1.0.1.
-> S20 chưa đánh dấu [x] trong PROGRESS.md cho tới khi 4 mục Chưa test được
+> S20 chưa đánh dấu [x] trong PROGRESS.md cho tới khi 2 mục Chưa test (7, 14) được
 > Phúc test tay hoặc chấp nhận bỏ qua.
 
 ## Tiêu chí SPEC §10
@@ -19,7 +19,7 @@
 | # | Tiêu chí | Cách test (từng bước) | Kết quả | Ghi chú / bằng chứng |
 |---|---|---|---|---|
 | 1 | Phát hiện browser: Chrome/Edge/Cốc Cốc badge đúng thực tế | Mở app → sidebar + Cài đặt > Trình duyệt đối chiếu máy thật | Đạt | S05 detector thật: Chrome 159.0.8154.110, Edge 159.0.4402.55, Cốc Cốc 156.0.8078.102; S07/S17 sidebar + Settings đúng trạng thái, Kiểm tra lại cập nhật |
-| 2 | Cảnh báo thiếu browser ở sidebar + status bar khi gỡ Cốc Cốc | Gỡ Cốc Cốc → mở app/Kiểm tra lại → thấy cảnh báo; cài lại → hết cảnh báo | Chưa test — cần người dùng | Chưa gỡ browser thật của Phúc. Đã mô phỏng: S17 DB tạm + reload hết cảnh báo, S10 reviewer nút Mở khoá + tooltip khi chưa cài, S07 nhánh warning chưa chạy trên máy thật |
+| 2 | Cảnh báo thiếu browser ở sidebar + status bar khi gỡ Cốc Cốc | Gỡ Cốc Cốc → mở app/Kiểm tra lại → thấy cảnh báo; cài lại → hết cảnh báo | Chưa test — người dùng chấp nhận bỏ qua (2026-12-19) | Chưa gỡ browser thật của Phúc. Đã mô phỏng: S17 DB tạm + reload hết cảnh báo, S10 reviewer nút Mở khoá + tooltip khi chưa cài, S07 nhánh warning chưa chạy trên máy thật |
 | 3 | Tạo profile: card trong grid + thư mục user-data-dir được tạo | Ctrl+N → nhập tên → Lưu → card hiện, kiểm tra thư mục `profiles/<browser>/<uuid>` | Đạt | S09/S10 tạo qua UI thật, thư mục + `Default/Preferences` đúng, count sidebar đúng |
 | 4 | Xoá profile: card + thư mục biến mất; đang mở thì chặn xoá + báo lỗi | Xoá profile đóng → xác nhận; mở profile rồi bấm Xoá | Đạt | S10 xoá card + thư mục + toast; S15 xoá khi đang chạy → `PROFILE_IS_RUNNING`; S09 file bị khoá → lỗi, DB còn nguyên |
 | 5 | Ghi chú: sửa → lưu ngay, hiện trên card | Sửa ghi chú trong modal → Lưu → đọc card | Đạt | S10 sửa ghi chú card cập nhật ngay, không reload toàn bộ |
@@ -51,14 +51,14 @@
 | 26 | Không lộ IP thật qua WebRTC khi dùng proxy (D13) | Mở profile có proxy → https://browserleaks.com/webrtc | Đạt | Đã chứng minh arg `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` khi có proxy (S14/S16); chưa mở browserleaks bằng mắt. Review S20: tham số cũ `--force-webrtc-…` bị Chrome/Edge/Cốc Cốc bỏ qua, WebRTC lộ IP mạng thật; đổi sang `--webrtc-ip-handling-policy` thì cả 3 trình duyệt không còn ứng viên UDP nào. DNS phân giải phía proxy: S16 |
 | 27 | Tìm kiếm tiếng Việt có dấu/không dấu (D2) | Tìm "an do" ra "Ấn Độ", "chua"/"chưa", "%" không ra tất cả | Đạt | S10 kiểm chứng thật qua UI, `matchesSearch` bỏ dấu + đ→d, không SQL LIKE |
 | 28 | Thời gian đúng giờ Việt Nam (D8) | Tạo/mở profile → kiểm tra thời gian lưu/hiển thị không lệch 7 tiếng | Đạt | Lưu ISO UTC có `Z` mọi nơi (S04 sửa `datetime('now')`, S09 createdAt dạng `...Z`); UI hiện không hiển thị ngày/giờ nào (S20 grep format thời gian = 0) nên không có chỗ lệch giờ; thêm hiển thị sau này phải dùng `Intl.DateTimeFormat('vi-VN')` |
-| 29 | User Windows tên có dấu (`C:\Users\Phúc`) nhận diện đúng (D9) | Tài khoản Windows tên có dấu → mở profile → trạng thái realtime đúng | Chưa test — cần người dùng | Đã chứng minh thư mục dữ liệu tạm có dấu + dấu cách (S15/S19), parse đường dẫn "Phúc" dữ liệu giả, PowerShell OutputEncoding UTF8 cả 2 chỗ gọi (S20 grep); chưa tài khoản Windows thật tên có dấu |
+| 29 | User Windows tên có dấu (`C:\Users\Phúc`) nhận diện đúng (D9) | Tài khoản Windows tên có dấu → mở profile → trạng thái realtime đúng | Chưa test — người dùng chấp nhận bỏ qua (2026-12-19) | Đã chứng minh thư mục dữ liệu tạm có dấu + dấu cách (S15/S19), parse đường dẫn "Phúc" dữ liệu giả, PowerShell OutputEncoding UTF8 cả 2 chỗ gọi (S20 grep); chưa tài khoản Windows thật tên có dấu |
 | 30 | AGENTS 4b tuân thủ (grep như S18) | Grep src: `datetime('now')`, LIKE, localStorage, reg.exe, console.log, TODO, hex renderer, webContents.send, OutputEncoding, startsWith đường dẫn | Đạt | S20 chạy lại `s20-check.ps1` ALL PASS: LIKE chỉ trong comment giải thích, console.log chỉ trong `log.ts` (main), hex chỉ BrowserIcon/tokens.css, 2 chỗ `webContents.send` đều kiểm `isDestroyed`, startsWith không dùng cho kiểm tra nằm-trong-thư-mục (dùng `path.relative`); typecheck + build pass |
 
-## Danh sách Phúc cần test tay (4 mục Chưa test)
+## Danh sách Phúc cần test tay (2 mục Chưa test)
 
-1. **Mục 2** — Gỡ Cốc Cốc (hoặc đổi tên thư mục cài tạm thời) → mở app bấm Kiểm tra lại → cảnh báo sidebar + status bar; cài/khôi phục lại → hết cảnh báo.
-2. **Mục 7 + 9** — Proxy thương mại thật: gán cho profile, mở, vào https://api.ipify.org thấy IP proxy, không popup mật khẩu; tick Ẩn danh thấy cửa sổ ẩn danh.
-3. **Mục 14** — Cài bằng giao diện NSIS (SmartScreen: More info → Run anyway, chọn "Only for me", thư mục mặc định) và nếu có máy ảo Windows sạch không Node thì cài thử ở đó; mở app kiểm tra profile/proxy thật còn nguyên, icon Desktop đúng.
-4. **Mục 29** — Nếu tạo được tài khoản Windows tên có dấu (vd "Phúc"): cài/mở app, mở profile, trạng thái realtime đúng.
+1. **Mục 7 + 9** — Proxy thương mại thật: gán cho profile, mở, vào https://api.ipify.org thấy IP proxy, không popup mật khẩu; tick Ẩn danh thấy cửa sổ ẩn danh.
+2. **Mục 14** — Cài bằng giao diện NSIS (SmartScreen: More info → Run anyway, chọn "Only for me", thư mục mặc định) và nếu có máy ảo Windows sạch không Node thì cài thử ở đó; mở app kiểm tra profile/proxy thật còn nguyên, icon Desktop đúng.
+
+Đã chấp nhận bỏ qua: mục 2 (gỡ Cốc Cốc thật), mục 29 (tài khoản Windows tên có dấu).
 
 Test xong mục nào báo lại để cập nhật bảng này; đủ 30/30 Đạt (hoặc Phúc chấp nhận các mục còn lại) mới đánh dấu S20 [x] trong PROGRESS.md.
