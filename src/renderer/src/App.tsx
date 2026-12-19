@@ -6,9 +6,30 @@ import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
 import { TitleBar } from './components/layout/TitleBar'
 import { Button } from './components/ui/Button'
+import { ConfirmHost } from './components/ui/ConfirmDialog'
 import { EmptyState } from './components/ui/EmptyState'
+import { ToastStack } from './components/ui/ToastStack'
+import { errorMessage } from './lib/errors'
 import { useBrowserStore } from './stores/useBrowserStore'
+import { pushToast } from './stores/useToastStore'
 import { useUIStore } from './stores/useUIStore'
+
+// Chỉ hiện cảnh báo khởi động (vd DB_CORRUPTED) một lần, kể cả khi
+// StrictMode chạy effect 2 lần ở dev.
+let startupWarningsShown = false
+
+async function showStartupWarnings(): Promise<void> {
+  if (startupWarningsShown) return
+  startupWarningsShown = true
+  try {
+    const warnings = await window.api.app.getStartupWarnings()
+    for (const code of warnings) {
+      pushToast({ type: 'warning', title: errorMessage({ code }) })
+    }
+  } catch (err) {
+    console.error('[startup] Không đọc được cảnh báo khởi động:', err)
+  }
+}
 
 /** Khung ứng dụng (UI_SPEC 4.1). Vùng content là EmptyState placeholder tới S10. */
 function App(): React.JSX.Element {
@@ -19,6 +40,7 @@ function App(): React.JSX.Element {
   useEffect(() => {
     void loadBrowsers()
     void syncTheme()
+    void showStartupWarnings()
   }, [loadBrowsers, syncTheme])
 
   return (
@@ -46,6 +68,8 @@ function App(): React.JSX.Element {
         </main>
       </div>
       <StatusBar />
+      <ToastStack />
+      <ConfirmHost />
     </div>
   )
 }

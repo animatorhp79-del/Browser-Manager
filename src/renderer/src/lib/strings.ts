@@ -45,6 +45,71 @@ export const STRINGS = {
   },
   proxy: {},
   launch: {},
-  toast: {},
-  error: {}
+  toast: {
+    close: 'Đóng thông báo'
+  },
+  confirm: {
+    cancel: 'Huỷ',
+    defaultConfirm: 'Xác nhận'
+  },
+  // TODO(S18): xoá nhóm devTest cùng nút test tạm ở Sidebar footer.
+  devTest: {
+    section: 'Test S08 (dev)',
+    toastSuccess: 'Toast thành công',
+    toastInfo: 'Toast thông tin',
+    toastWarning: 'Toast cảnh báo',
+    toastError: 'Toast lỗi',
+    toastSuccessTitle: 'Đã lưu thành công',
+    toastInfoTitle: 'Thông tin hệ thống',
+    toastWarningTitle: 'Cảnh báo kiểm tra',
+    toastErrorTitle: 'Đã xảy ra lỗi kiểm tra',
+    toastMessage: 'Nội dung phụ của thông báo kiểm tra.',
+    confirmDanger: 'Confirm nguy hiểm',
+    confirmTitle: 'Xoá dữ liệu kiểm tra?',
+    confirmMessage: 'Thao tác này chỉ dùng để kiểm tra hộp thoại xác nhận ở S08.',
+    confirmText: 'Xoá',
+    openModal: 'Modal test',
+    modalTitle: 'Modal kiểm tra S08',
+    modalMessage: 'Mở confirm đè lên modal này để kiểm tra Esc chỉ đóng confirm.',
+    openConfirmOverModal: 'Mở confirm đè lên',
+    confirmResult: (ok: boolean): string => `Confirm trả về: ${ok ? 'true' : 'false'}`
+  },
+  error: {
+    unknown: 'Đã xảy ra lỗi không xác định',
+    // SPEC §9 + REVIEW "Error code bổ sung". {name}/{reason}/{err}/{field}
+    // được thay bằng params trong lib/errors.ts; thiếu param thì bỏ trống.
+    messages: {
+      BROWSER_NOT_INSTALLED: 'Trình duyệt {name} chưa được cài đặt trên máy tính.',
+      PROFILE_ALREADY_RUNNING: 'Profile này đang được mở. Vui lòng đóng trước khi mở lại.',
+      PROFILE_IS_RUNNING: 'Không thể xoá profile đang mở. Hãy đóng trình duyệt trước.',
+      PROXY_TEST_FAILED: 'Không thể kết nối proxy: {reason}',
+      DIR_PERMISSION_DENIED:
+        'Không có quyền truy cập thư mục. Hãy chạy ứng dụng với quyền Administrator.',
+      DB_CORRUPTED: 'Cơ sở dữ liệu bị lỗi. Ứng dụng sẽ tạo lại dữ liệu mới.',
+      SPAWN_FAILED: 'Không thể khởi chạy trình duyệt: {err}',
+      PROFILE_NOT_FOUND: 'Không tìm thấy profile.',
+      PROXY_NOT_FOUND: 'Không tìm thấy proxy.',
+      VALIDATION_ERROR: 'Dữ liệu không hợp lệ: {field}',
+      PROXY_FORWARDER_FAILED: 'Không thể khởi tạo proxy xác thực: {reason}',
+      ENCRYPTION_UNAVAILABLE:
+        'Hệ điều hành không hỗ trợ mã hoá an toàn, không thể lưu mật khẩu proxy.',
+      UNKNOWN: 'Đã xảy ra lỗi không xác định: {err}'
+    },
+    // Tên trường trong VALIDATION_ERROR → tiếng Việt hiển thị cho người dùng.
+    fields: {
+      name: 'Tên',
+      notes: 'Ghi chú',
+      host: 'Host',
+      port: 'Cổng',
+      browserId: 'Trình duyệt',
+      type: 'Loại proxy',
+      username: 'Tên đăng nhập',
+      password: 'Mật khẩu',
+      theme: 'Giao diện',
+      incognito: 'Ẩn danh',
+      blockLocation: 'Chặn vị trí',
+      proxyId: 'Proxy',
+      userDataDir: 'Thư mục dữ liệu'
+    }
+  }
 } as const

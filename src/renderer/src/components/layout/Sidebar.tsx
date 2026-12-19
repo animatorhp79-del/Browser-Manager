@@ -1,13 +1,31 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AlertTriangle, Globe, Layers, Moon, Settings, Sun } from 'lucide-react'
 import { BROWSER_IDS } from '@shared/types'
 import { cn } from '../../lib/cn'
+import { errorMessage } from '../../lib/errors'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
+import { confirm } from '../../stores/useConfirmStore'
+import { pushToast, useToastStore } from '../../stores/useToastStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import { SectionLabel } from '../ui/SectionLabel'
 import { FOCUS_RING } from '../ui/focusRing'
+
+// TODO(S18): xoá hook + nút test tạm S08 này (chỉ có ở bản dev).
+declare global {
+  interface Window {
+    __bmDev?: {
+      errorMessage: typeof errorMessage
+      pushToast: typeof pushToast
+      confirm: typeof confirm
+      toastTitles: () => string[]
+      dismissAllToasts: () => void
+    }
+  }
+}
 
 interface SidebarItemProps {
   active: boolean
@@ -61,6 +79,120 @@ function SidebarItem({
         </span>
       )}
     </button>
+  )
+}
+
+/**
+ * Nút test tạm S08: bắn 4 loại toast + confirm + modal chồng.
+ * Chỉ hiện khi import.meta.env.DEV. TODO(S18): xoá toàn bộ mục này.
+ */
+function DevTestSection(): React.JSX.Element {
+  const [modalOpen, setModalOpen] = useState(false)
+  const s = STRINGS.devTest
+
+  useEffect(() => {
+    window.__bmDev = {
+      errorMessage,
+      pushToast,
+      confirm,
+      toastTitles: () => useToastStore.getState().toasts.map((toast) => toast.title),
+      dismissAllToasts: () => {
+        for (const toast of useToastStore.getState().toasts) {
+          useToastStore.getState().dismiss(toast.id)
+        }
+      }
+    }
+    return () => {
+      delete window.__bmDev
+    }
+  }, [])
+
+  const fireConfirm = async (): Promise<void> => {
+    const ok = await confirm({
+      title: s.confirmTitle,
+      message: s.confirmMessage,
+      confirmText: s.confirmText,
+      danger: true
+    })
+    pushToast({ type: 'info', title: s.confirmResult(ok) })
+  }
+
+  const devButton =
+    'rounded-md bg-[var(--bg-surface)] px-2 py-1 text-left text-sm text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+
+  return (
+    <div className="mb-3 border-b border-[var(--border-subtle)] pb-3">
+      <SectionLabel>{s.section}</SectionLabel>
+      <div className="mt-2 grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() =>
+            pushToast({ type: 'success', title: s.toastSuccessTitle, message: s.toastMessage })
+          }
+        >
+          {s.toastSuccess}
+        </button>
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() =>
+            pushToast({ type: 'info', title: s.toastInfoTitle, message: s.toastMessage })
+          }
+        >
+          {s.toastInfo}
+        </button>
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() =>
+            pushToast({ type: 'warning', title: s.toastWarningTitle, message: s.toastMessage })
+          }
+        >
+          {s.toastWarning}
+        </button>
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() =>
+            pushToast({ type: 'error', title: s.toastErrorTitle, message: s.toastMessage })
+          }
+        >
+          {s.toastError}
+        </button>
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() => void fireConfirm()}
+        >
+          {s.confirmDanger}
+        </button>
+        <button
+          type="button"
+          className={cn(devButton, FOCUS_RING)}
+          onClick={() => setModalOpen(true)}
+        >
+          {s.openModal}
+        </button>
+      </div>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        width={420}
+        title={s.modalTitle}
+        data-testid="dev-test-modal"
+        footer={
+          <Button variant="ghost" onClick={() => setModalOpen(false)}>
+            {STRINGS.confirm.cancel}
+          </Button>
+        }
+      >
+        <p className="text-base text-[var(--text-secondary)]">{s.modalMessage}</p>
+        <Button className="mt-4" onClick={() => void fireConfirm()}>
+          {s.openConfirmOverModal}
+        </Button>
+      </Modal>
+    </div>
   )
 }
 
@@ -118,6 +250,7 @@ export function Sidebar(): React.JSX.Element {
       </div>
 
       <div className="border-t border-[var(--border-subtle)] p-3">
+        {import.meta.env.DEV && <DevTestSection />}
         <div className="flex items-center gap-1">
           <button
             type="button"

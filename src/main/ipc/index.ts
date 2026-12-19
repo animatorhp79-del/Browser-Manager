@@ -2,6 +2,7 @@ import { app, ipcMain, shell, type BrowserWindow } from 'electron'
 import { AppError } from '@shared/errors'
 import { EVENTS, IPC, type EventChannel, type EventPayloads } from '@shared/ipc'
 import type { BrowserInfo } from '@shared/types'
+import { getStartupWarnings } from '../db/index'
 import * as browsersRepo from '../db/repos/browsers.repo'
 import { detectBrowsers } from '../services/browser-detector'
 import { getSettings, updateSettings } from '../services/settings-service'
@@ -77,6 +78,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     wrapHandler(() => getSettings())
   )
   ipcMain.handle(IPC.app.setSettings, wrapHandler(updateSettings))
+  ipcMain.handle(
+    IPC.app.getStartupWarnings,
+    wrapHandler(() => getStartupWarnings())
+  )
 
   // Window — thật; bỏ qua nếu cửa sổ null/destroyed.
   ipcMain.handle(

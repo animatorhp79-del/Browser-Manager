@@ -58,7 +58,8 @@ const api: Api = {
     openDataFolder: () => invoke(IPC.app.openDataFolder),
     getVersion: () => invoke(IPC.app.getVersion),
     getSettings: () => invoke(IPC.app.getSettings),
-    setSettings: (settings) => invoke(IPC.app.setSettings, settings)
+    setSettings: (settings) => invoke(IPC.app.setSettings, settings),
+    getStartupWarnings: () => invoke(IPC.app.getStartupWarnings)
   },
   window: {
     minimize: () => invoke(IPC.window.minimize),

@@ -40,6 +40,12 @@ textarea {
   75%, 100% { transform: scale(2.2); opacity: 0; }
 }
 
+/* Thanh đếm ngược của toast tự tắt (SPEC 4.9): chạy linear, hover thì pause. */
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 :focus-visible {
   outline: none;
   box-shadow:

@@ -40,7 +40,8 @@ export const IPC = {
     openDataFolder: 'app:open-data-folder',
     getVersion: 'app:get-version',
     getSettings: 'app:get-settings',
-    setSettings: 'app:set-settings'
+    setSettings: 'app:set-settings',
+    getStartupWarnings: 'app:get-startup-warnings'
   },
   window: {
     minimize: 'window:minimize',
@@ -105,6 +106,8 @@ export interface Api {
     getVersion(): Promise<string>
     getSettings(): Promise<AppSettings>
     setSettings(settings: Partial<AppSettings>): Promise<AppSettings>
+    /** Mã cảnh báo lúc khởi động (vd DB_CORRUPTED ở S04) để renderer hiện toast. */
+    getStartupWarnings(): Promise<string[]>
   }
   window: {
     minimize(): Promise<void>

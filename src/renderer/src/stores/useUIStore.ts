@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { BrowserId, Theme } from '@shared/types'
+import { toastError } from '../lib/errors'
 
 export type StatusFilter = 'all' | 'running' | 'closed'
 
@@ -74,8 +75,9 @@ export const useUIStore = create<UIState>((set, get) => ({
       await window.api.app.setSettings({ theme })
       savedTheme = theme
     } catch (err) {
-      // S08 chưa có toast nên ghi log; theme quay về cũ cả DOM lẫn store.
+      // Báo lỗi bằng toast (S08); theme quay về cũ cả DOM lẫn store.
       console.error('[theme] Không lưu được giao diện, quay về theme cũ:', err)
+      toastError(err)
       if (request === themeRequest) {
         applyTheme(savedTheme)
         set({ theme: savedTheme })
