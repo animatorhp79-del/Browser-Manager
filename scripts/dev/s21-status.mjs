@@ -13,6 +13,8 @@ import Database from 'better-sqlite3'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const TMP = mkdtempSync(join(tmpdir(), 'bm s21 status '))
 const SHOTS = process.argv[2] ?? null
+// Đặt APP_EXE = exe đã đóng gói để thử đúng bản phát hành.
+const APP_EXE = process.env.APP_EXE ?? null
 const local = join(TMP, 'local')
 const PORT = 9433
 let failures = 0
@@ -127,8 +129,12 @@ try {
   )
 
   app = spawn(
-    join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe'),
-    [ROOT, `--remote-debugging-port=${PORT}`, `--user-data-dir=${join(TMP, 'data')}`],
+    APP_EXE ?? join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe'),
+    [
+      ...(APP_EXE ? [] : [ROOT]),
+      `--remote-debugging-port=${PORT}`,
+      `--user-data-dir=${join(TMP, 'data')}`
+    ],
     {
       cwd: ROOT,
       stdio: 'ignore',

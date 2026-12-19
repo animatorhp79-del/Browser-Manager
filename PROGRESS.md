@@ -43,6 +43,11 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
 
+### Phát hành 1.1.0 — 2026-12-20
+- `npm run dist` → release/1.1.0/browser-profile-manager-1.1.0-setup.exe. Gồm S21 + 2 phần bổ sung.
+- Kiểm tra trên bản đóng gói: s19-check, s19-review (cài mới, cài đè, gỡ trong thư mục tạm), s20-review, s21-status (đặt `APP_EXE` = exe trong win-unpacked). s20-review cần chạy riêng: chạy song song với bài khác thì ca "đóng dưới 2s" có thể trượt vì máy bận.
+- Chưa ký số. CHƯA KIỂM CHỨNG — cần người dùng: cài bằng giao diện (ACCEPTANCE mục 14).
+
 ### S21 bổ sung 2 — nút Đóng cho profile gốc — 2026-12-20
 - Đã làm: profile gốc đang mở thì nút Mở thành nút Đóng như profile App; chỉ đóng cửa sổ của đúng profile đó (REVIEW D20). Trạng thái đọc từ cửa sổ thật nên thay cho cách đọc `Local State` ở mục dưới: hết trễ ~10 giây, thấy cả cửa sổ ẩn danh.
 - File chính: src/main/services/native-windows.ts (mới: C# nhúng trong PowerShell), process-scanner.ts, native-profile-service.ts, src/shared/{process-scan,native-profiles,validation,ipc}.ts, useNativeProfileStore.ts, NativeProfileCard.tsx.
