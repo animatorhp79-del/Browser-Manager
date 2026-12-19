@@ -1,7 +1,9 @@
 import type {
+  AppInfo,
   AppSettings,
   BrowserInfo,
   CreateProfileInput,
+  DataSize,
   LaunchOptions,
   Profile,
   ProfileFilter,
@@ -42,13 +44,17 @@ export const IPC = {
     getVersion: 'app:get-version',
     getSettings: 'app:get-settings',
     setSettings: 'app:set-settings',
-    getStartupWarnings: 'app:get-startup-warnings'
+    getStartupWarnings: 'app:get-startup-warnings',
+    getDataSize: 'app:getDataSize',
+    getAppInfo: 'app:getAppInfo',
+    openLogFolder: 'app:openLogFolder'
   },
   window: {
     minimize: 'window:minimize',
     toggleMaximize: 'window:toggle-maximize',
     close: 'window:close',
-    isMaximized: 'window:is-maximized'
+    isMaximized: 'window:is-maximized',
+    toggleDevTools: 'window:toggleDevTools'
   }
 } as const
 
@@ -115,12 +121,18 @@ export interface Api {
     setSettings(settings: Partial<AppSettings>): Promise<AppSettings>
     /** Mã cảnh báo lúc khởi động (vd DB_CORRUPTED ở S04) để renderer hiện toast. */
     getStartupWarnings(): Promise<string[]>
+    /** Dung lượng thư mục profiles, tính async ở main (S17). */
+    getDataSize(): Promise<DataSize>
+    getAppInfo(): Promise<AppInfo>
+    openLogFolder(): Promise<void>
   }
   window: {
     minimize(): Promise<void>
     toggleMaximize(): Promise<void>
     close(): Promise<void>
     isMaximized(): Promise<boolean>
+    /** Chỉ đăng ký handler khi !app.isPackaged (S17, SPEC 4.10). */
+    toggleDevTools(): Promise<void>
   }
   on<C extends EventChannel>(channel: C, handler: (payload: EventPayloads[C]) => void): () => void
 }

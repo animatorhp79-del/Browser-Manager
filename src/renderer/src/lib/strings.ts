@@ -38,7 +38,31 @@ export const STRINGS = {
   },
   statusBar: {
     runningCount: (count: number): string => `${count} profile đang mở`,
-    notInstalled: (name: string): string => `${name} chưa cài đặt`
+    notInstalled: (name: string): string => `${name} chưa cài đặt`,
+    openBrowserSettings: 'Mở cài đặt trình duyệt',
+    devTools: 'Mở DevTools (bản dev)'
+  },
+  settings: {
+    title: 'Cài đặt',
+    appearance: 'Giao diện',
+    themeDark: 'Tối',
+    themeLight: 'Sáng',
+    browsers: 'Trình duyệt',
+    installed: 'Đã cài',
+    notInstalled: 'Chưa cài',
+    noExePath: 'Chưa tìm thấy đường dẫn',
+    recheck: 'Kiểm tra lại',
+    checking: 'Đang kiểm tra...',
+    redetectDone: (installed: number, total: number): string =>
+      `Đã kiểm tra lại: ${installed}/${total} trình duyệt đã cài`,
+    data: 'Dữ liệu',
+    openFolder: 'Mở thư mục',
+    profilesSize: 'Dung lượng thư mục profile',
+    calculating: 'Đang tính…',
+    approximateNote: '(gần đúng)',
+    loading: 'Đang tải…',
+    about: 'Về ứng dụng',
+    openLogFolder: 'Mở thư mục log'
   },
   profile: {
     emptyTitle: 'Chưa có profile nào',

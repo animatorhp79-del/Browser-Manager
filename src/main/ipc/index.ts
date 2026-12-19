@@ -1,4 +1,6 @@
 import { app, ipcMain, shell, type BrowserWindow } from 'electron'
+import { mkdir } from 'fs/promises'
+import { dirname } from 'path'
 import { AppError } from '@shared/errors'
 import { EVENTS, IPC, type EventChannel, type EventPayloads } from '@shared/ipc'
 import type { BrowserInfo } from '@shared/types'
@@ -22,8 +24,9 @@ import {
 import { createProxy, deleteProxy, listProxies, updateProxy } from '../services/proxy-service'
 import * as runtimeRegistry from '../services/runtime-registry'
 import { testProxy, testProxyDraft } from '../services/proxy-tester'
+import { getProfilesDataSize } from '../services/data-size'
 import { getSettings, updateSettings } from '../services/settings-service'
-import { getUserDataDir } from '../utils/paths'
+import { getLogPath, getUserDataDir } from '../utils/paths'
 import { wrapHandler } from './wrap'
 
 /**
@@ -171,6 +174,29 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     IPC.app.getStartupWarnings,
     wrapHandler(() => getStartupWarnings())
   )
+  // Settings (S17): dung lượng profiles tính async ở main, không treo UI.
+  ipcMain.handle(
+    IPC.app.getDataSize,
+    wrapHandler(() => getProfilesDataSize())
+  )
+  ipcMain.handle(
+    IPC.app.getAppInfo,
+    wrapHandler(() => ({
+      name: app.getName(),
+      version: app.getVersion(),
+      dataDir: getUserDataDir(),
+      isDev: !app.isPackaged
+    }))
+  )
+  ipcMain.handle(
+    IPC.app.openLogFolder,
+    wrapHandler(async () => {
+      const logDir = dirname(getLogPath())
+      await mkdir(logDir, { recursive: true })
+      const error = await shell.openPath(logDir)
+      if (error) throw new AppError('UNKNOWN', { err: error })
+    })
+  )
 
   // Window — thật; bỏ qua nếu cửa sổ null/destroyed.
   ipcMain.handle(
@@ -198,6 +224,15 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     IPC.window.isMaximized,
     wrapHandler(() => liveWindow()?.isMaximized() ?? false)
   )
+  // DevTools chỉ ở bản dev (SPEC 4.10): bản đóng gói không đăng ký handler này.
+  if (!app.isPackaged) {
+    ipcMain.handle(
+      IPC.window.toggleDevTools,
+      wrapHandler(() => {
+        liveWindow()?.webContents.toggleDevTools()
+      })
+    )
+  }
 
   return { detectAndNotify }
 }

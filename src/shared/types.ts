@@ -133,3 +133,17 @@ export interface ProfileStatus {
 export interface AppSettings {
   theme: Theme
 }
+
+/** Thông tin ứng dụng cho Settings/StatusBar (S17). isDev = !app.isPackaged. */
+export interface AppInfo {
+  name: string
+  version: string
+  dataDir: string
+  isDev: boolean
+}
+
+/** Dung lượng thư mục profiles (S17); approximate = tính chưa hết (timeout/file lỗi). */
+export interface DataSize {
+  bytes: number
+  approximate: boolean
+}

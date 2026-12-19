@@ -7,6 +7,7 @@ import { LaunchModal } from './components/profile/LaunchModal'
 import { ProfileGrid } from './components/profile/ProfileGrid'
 import { ProfileModal } from './components/profile/ProfileModal'
 import { ProxyManagerModal } from './components/proxy/ProxyManagerModal'
+import { SettingsModal } from './components/settings/SettingsModal'
 import { ConfirmHost } from './components/ui/ConfirmDialog'
 import { hasOpenModal } from './components/ui/modal-stack'
 import { ToastStack } from './components/ui/ToastStack'
@@ -81,6 +82,7 @@ function App(): React.JSX.Element {
       <ProfileModal />
       <LaunchModal />
       <ProxyManagerModal />
+      <SettingsModal />
       <ToastStack />
       <ConfirmHost />
     </div>

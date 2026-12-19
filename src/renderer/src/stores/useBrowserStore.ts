@@ -6,7 +6,8 @@ interface BrowserState {
   browsers: BrowserInfo[]
   loading: boolean
   load: () => Promise<void>
-  redetect: () => Promise<void>
+  /** Kiểm tra lại browser (Settings S17): trả danh sách mới, lỗi ném ra cho caller toast. */
+  redetect: () => Promise<BrowserInfo[]>
 }
 
 /**
@@ -35,9 +36,9 @@ export const useBrowserStore = create<BrowserState>((set) => ({
   redetect: async () => {
     set({ loading: true })
     try {
-      set({ browsers: await window.api.browsers.detect() })
-    } catch (err) {
-      console.error('[browsers] Không kiểm tra lại được trình duyệt:', err)
+      const browsers = await window.api.browsers.detect()
+      set({ browsers })
+      return browsers
     } finally {
       set({ loading: false })
     }

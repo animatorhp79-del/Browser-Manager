@@ -60,13 +60,17 @@ const api: Api = {
     getVersion: () => invoke(IPC.app.getVersion),
     getSettings: () => invoke(IPC.app.getSettings),
     setSettings: (settings) => invoke(IPC.app.setSettings, settings),
-    getStartupWarnings: () => invoke(IPC.app.getStartupWarnings)
+    getStartupWarnings: () => invoke(IPC.app.getStartupWarnings),
+    getDataSize: () => invoke(IPC.app.getDataSize),
+    getAppInfo: () => invoke(IPC.app.getAppInfo),
+    openLogFolder: () => invoke(IPC.app.openLogFolder)
   },
   window: {
     minimize: () => invoke(IPC.window.minimize),
     toggleMaximize: () => invoke(IPC.window.toggleMaximize),
     close: () => invoke(IPC.window.close),
-    isMaximized: () => invoke(IPC.window.isMaximized)
+    isMaximized: () => invoke(IPC.window.isMaximized),
+    toggleDevTools: () => invoke(IPC.window.toggleDevTools)
   },
   on<C extends EventChannel>(channel: C, handler: (payload: EventPayloads[C]) => void): () => void {
     if (!EVENT_CHANNELS.has(channel)) {

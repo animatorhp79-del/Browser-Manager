@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Bug } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing, useBrowserStore } from '../../stores/useBrowserStore'
@@ -11,19 +11,23 @@ import { FOCUS_RING } from '../ui/focusRing'
 export function StatusBar(): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
+  const openModal = useUIStore((state) => state.openModal)
   const statuses = useProfileStore((state) => state.statuses)
   const runningCount = Object.values(statuses).filter((status) => status.running).length
   const [version, setVersion] = useState('')
+  const [isDev, setIsDev] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     window.api.app
-      .getVersion()
-      .then((value) => {
-        if (!cancelled) setVersion(value)
+      .getAppInfo()
+      .then((info) => {
+        if (cancelled) return
+        setVersion(info.version)
+        setIsDev(info.isDev)
       })
       .catch((err: unknown) => {
-        console.error('[app] Không lấy được phiên bản ứng dụng:', err)
+        console.error('[app] Không lấy được thông tin ứng dụng:', err)
       })
     return () => {
       cancelled = true
@@ -52,16 +56,40 @@ export function StatusBar(): React.JSX.Element {
         {missingText !== '' && (
           <>
             <span className="text-[var(--border-strong)]">•</span>
-            <span className="flex min-w-0 items-center gap-1.5 truncate text-[var(--warning)]">
+            <button
+              type="button"
+              onClick={() => openModal('settings', { section: 'browsers' })}
+              title={STRINGS.statusBar.openBrowserSettings}
+              className={cn(
+                'flex min-w-0 items-center gap-1.5 truncate rounded-sm px-1 py-0.5 text-[var(--warning)] transition-colors duration-150 hover:text-[var(--text-primary)]',
+                FOCUS_RING
+              )}
+            >
               <AlertTriangle className="h-3 w-3 shrink-0" />
               <span className="truncate" title={missingText}>
                 {missingText}
               </span>
-            </span>
+            </button>
           </>
         )}
       </div>
-      {version !== '' && <span className="shrink-0 font-mono">v{version}</span>}
+      <div className="flex shrink-0 items-center gap-2">
+        {version !== '' && <span className="font-mono">v{version}</span>}
+        {isDev && (
+          <button
+            type="button"
+            onClick={() => void window.api.window.toggleDevTools()}
+            title={STRINGS.statusBar.devTools}
+            aria-label={STRINGS.statusBar.devTools}
+            className={cn(
+              'flex items-center rounded-sm px-1 py-0.5 transition-colors duration-150 hover:text-[var(--text-primary)]',
+              FOCUS_RING
+            )}
+          >
+            <Bug className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   )
 }
