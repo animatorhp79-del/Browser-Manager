@@ -138,7 +138,7 @@ export const STRINGS = {
       PROFILE_IS_RUNNING: 'Không thể xoá profile đang mở. Hãy đóng trình duyệt trước.',
       PROXY_TEST_FAILED: 'Không thể kết nối proxy: {reason}',
       DIR_PERMISSION_DENIED:
-        'Không có quyền truy cập thư mục. Hãy chạy ứng dụng với quyền Administrator.',
+        'Không truy cập được thư mục. Hãy đóng chương trình đang dùng thư mục này rồi thử lại.',
       DB_CORRUPTED: 'Cơ sở dữ liệu bị lỗi. Ứng dụng sẽ tạo lại dữ liệu mới.',
       SPAWN_FAILED: 'Không thể khởi chạy trình duyệt: {err}',
       PROFILE_NOT_FOUND: 'Không tìm thấy profile.',
