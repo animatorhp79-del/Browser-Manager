@@ -166,7 +166,9 @@ async function launchApp() {
   })
 }
 async function closeApp(name) {
-  await Promise.race([evaluate(`window.api.window.close(); 'sent'`).catch(() => {}), sleep(1500)])
+  // Hẹn đóng rồi ngắt CDP trước: đóng khi CDP còn nối thì khoảng 1/9 lần process Electron
+  // kẹt lúc thoát (đo ở review S18, app không bật debug không bị).
+  await evaluate(`setTimeout(() => window.api.window.close(), 300); 'sent'`).catch(() => {})
   try {
     ws?.close()
   } catch {}

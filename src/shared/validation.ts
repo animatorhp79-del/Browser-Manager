@@ -146,8 +146,8 @@ export function validateLaunchOptions(input: unknown): LaunchOptions {
   }
 }
 
-const RENDERER_ERROR_MESSAGE_MAX = 2000
-const RENDERER_ERROR_STACK_MAX = 8000
+export const RENDERER_ERROR_MESSAGE_MAX = 2000
+export const RENDERER_ERROR_STACK_MAX = 8000
 
 function checkOptionalErrorText(value: unknown, field: string, max: number): string | undefined {
   if (value === undefined) return undefined

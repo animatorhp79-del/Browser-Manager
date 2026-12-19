@@ -83,7 +83,7 @@ function ToastItem({ toast }: { toast: Toast }): React.JSX.Element {
         <div
           aria-hidden="true"
           data-toast-progress="true"
-          className={`absolute bottom-0 left-0 h-0.5 w-full origin-left ${style.bar}`}
+          className={`absolute bottom-0 left-0 h-0.5 w-full origin-left motion-reduce:hidden ${style.bar}`}
           style={{
             animation: `toast-progress ${toast.duration}ms linear forwards`,
             animationPlayState: hovered ? 'paused' : 'running'

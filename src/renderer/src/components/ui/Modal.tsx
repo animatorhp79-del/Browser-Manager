@@ -65,12 +65,15 @@ export function Modal({
     if (backdrop !== null) backdrop.style.zIndex = String(zIndex)
     if (dialog !== null) dialog.style.pointerEvents = ''
 
-    // Focus phần tử đầu tiên trong nội dung (bỏ qua nút đóng ở header),
+    // Focus phần tử đánh dấu data-autofocus; không có thì phần tử đầu tiên trong
+    // nội dung (bỏ qua nút đóng ở header),
     // không có thì focus nút đóng, cuối cùng focus chính dialog.
     const frame = requestAnimationFrame(() => {
       if (dialog === null || dialog.contains(document.activeElement)) return
       const focusables = focusableElements(dialog)
-      const firstContent = focusables.find((el) => el.dataset.modalClose === undefined)
+      const firstContent =
+        focusables.find((el) => el.dataset.autofocus !== undefined) ??
+        focusables.find((el) => el.dataset.modalClose === undefined)
       ;(firstContent ?? focusables[0] ?? dialog).focus()
     })
 
@@ -164,7 +167,10 @@ export function Modal({
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h2 id={titleId} className="break-words text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                <h2
+                  id={titleId}
+                  className="break-words text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)]"
+                >
                   {title}
                 </h2>
                 {subtitle !== undefined && (

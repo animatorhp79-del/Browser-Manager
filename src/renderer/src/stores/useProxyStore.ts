@@ -11,6 +11,7 @@ export interface OpenProxyManagerOptions {
 
 interface ProxyState {
   proxies: Proxy[]
+  /** Chỉ true ở lần tải đầu; nạp lại (mở modal, test xong) không bật để sidebar khỏi nháy. */
   loading: boolean
   /** Proxy đang chọn trong ProxyManagerModal; null = form tạo mới. */
   selectedId: string | null
@@ -55,7 +56,6 @@ export const useProxyStore = create<ProxyState>((set, get) => ({
   onCreated: null,
 
   load: async () => {
-    set({ loading: true })
     try {
       set({ proxies: await window.api.proxies.list() })
     } catch (err) {

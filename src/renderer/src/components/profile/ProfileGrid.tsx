@@ -139,7 +139,8 @@ export function ProfileGrid(): React.JSX.Element {
             running={statuses[profile.id]?.running === true}
             deleting={deletingIds.has(profile.id)}
             animateLayout={profiles.length <= 30}
-            onDelete={(target) => void handleDelete(target)}
+            // Truyền thẳng (không bọc hàm inline), không thì memo của card mất tác dụng.
+            onDelete={handleDelete}
           />
         ))}
       </AnimatePresence>

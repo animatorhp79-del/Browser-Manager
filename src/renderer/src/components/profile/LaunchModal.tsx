@@ -116,6 +116,8 @@ function LaunchForm({ profile, onClose, onLaunchingChange }: LaunchFormProps): R
         </Button>
         <Button
           leftIcon={<Play className="h-3.5 w-3.5" />}
+          // Enter là mở luôn; không đánh dấu thì focus rơi vào ô Ẩn danh, Enter bật nhầm nó.
+          data-autofocus="true"
           loading={launching}
           disabled={browserMissing}
           title={browserMissing ? STRINGS.profile.browserNotInstalled : undefined}

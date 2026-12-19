@@ -200,7 +200,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
       const redact = (text: string): string =>
         text
           .replace(/(\w[\w+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/g, '$1***@')
-          .replace(/\b(password|passwd|pwd|token|secret)(\s*[:=]\s*)\S+/gi, '$1$2***')
+          // Cả dạng JSON: "password":"…"
+          .replace(/\b(password|passwd|pwd|token|secret)("?\s*[:=]\s*)("[^"]*"|\S+)/gi, '$1$2***')
       log.error(
         '[renderer] Lỗi giao diện:',
         redact(report.message),

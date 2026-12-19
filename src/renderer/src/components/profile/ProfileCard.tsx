@@ -24,7 +24,7 @@ export interface ProfileCardProps {
   deleting: boolean
   /** Lưới lớn (>30): tắt layout + exit chỉ mờ dần nhanh để lọc/tìm không khựng (S18). */
   animateLayout?: boolean
-  onDelete: (profile: Profile) => void
+  onDelete: (profile: Profile) => void | Promise<void>
   /** React 19: ref là prop thường — AnimatePresence popLayout cần con nhận ref. */
   ref?: Ref<HTMLDivElement>
 }
@@ -195,7 +195,7 @@ export const ProfileCard = memo(function ProfileCard({
             label={STRINGS.profile.delete}
             disabled={deleting || shiftLaunching}
             variant="danger"
-            onClick={() => onDelete(profile)}
+            onClick={() => void onDelete(profile)}
             className="h-9 w-9 border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           >
             <Trash2 className="h-4 w-4" />
