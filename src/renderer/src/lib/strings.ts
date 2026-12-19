@@ -243,6 +243,7 @@ export const STRINGS = {
       DB_CORRUPTED: 'Cơ sở dữ liệu bị lỗi. Ứng dụng sẽ tạo lại dữ liệu mới.',
       SPAWN_FAILED: 'Không thể khởi chạy trình duyệt: {err}',
       PROFILE_NOT_FOUND: 'Không tìm thấy profile.',
+      PROFILE_CLOSE_FAILED: 'Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó.',
       PROXY_NOT_FOUND: 'Không tìm thấy proxy.',
       VALIDATION_ERROR: 'Dữ liệu không hợp lệ: {field}',
       PROXY_FORWARDER_FAILED: 'Không thể khởi tạo proxy xác thực: {reason}',

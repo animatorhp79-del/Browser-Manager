@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'SPAWN_FAILED'
   // REVIEW bổ sung
   | 'PROFILE_NOT_FOUND'
+  | 'PROFILE_CLOSE_FAILED'
   | 'PROXY_NOT_FOUND'
   | 'VALIDATION_ERROR'
   | 'PROXY_FORWARDER_FAILED'
@@ -33,5 +34,4 @@ export class AppError extends Error {
 }
 
 export type IpcResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: { code: ErrorCode; params?: ErrorParams } }
+  { ok: true; data: T } | { ok: false; error: { code: ErrorCode; params?: ErrorParams } }

@@ -84,7 +84,11 @@ export function scanBrowserProcesses(): Promise<ScannedBrowserProcess[]> {
       }
       // Đọc stdout bằng Buffer rồi decode utf8 (REVIEW D9).
       const text = Buffer.concat(chunks).toString('utf8')
-      resolvePromise(parseScanOutput(text, getProfilesBaseDir()))
+      try {
+        resolvePromise(parseScanOutput(text, getProfilesBaseDir()))
+      } catch (err) {
+        rejectPromise(err instanceof Error ? err : new Error(String(err)))
+      }
     })
   }).finally(() => {
     inFlight = null

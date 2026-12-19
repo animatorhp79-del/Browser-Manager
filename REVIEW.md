@@ -120,6 +120,7 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 |---|---|
 | `DIR_PERMISSION_DENIED` | "Không truy cập được thư mục. Hãy đóng chương trình đang dùng thư mục này rồi thử lại." *(ghi đè câu ở SPEC §9: nguyên nhân thường là file đang được chương trình khác mở, quyền Administrator không giúp được)* |
 | `PROFILE_NOT_FOUND` | "Không tìm thấy profile." |
+| `PROFILE_CLOSE_FAILED` | "Không đóng được trình duyệt. Hãy tự đóng cửa sổ trình duyệt đó." (thêm ở review S15) |
 | `PROXY_NOT_FOUND` | "Không tìm thấy proxy." |
 | `VALIDATION_ERROR` | "Dữ liệu không hợp lệ: {field}" |
 | `PROXY_FORWARDER_FAILED` | "Không thể khởi tạo proxy xác thực: {reason}" |

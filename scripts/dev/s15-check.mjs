@@ -73,7 +73,13 @@ function parseChecks() {
   const qs = parseScanOutput(JSON.stringify(quotedSwitch), base)
   check('parse nháy quanh cả switch (dấu cách + Phúc)', qs.length === 1 && qs[0].userDataDir === dir)
   check('parse rỗng', parseScanOutput('', base).length === 0)
-  check('parse JSON rác', parseScanOutput('khong phai json', base).length === 0)
+  let threw = false
+  try {
+    parseScanOutput('khong phai json', base)
+  } catch {
+    threw = true
+  }
+  check('parse JSON rác → báo lỗi, không coi là "không có process"', threw)
   check('parse null', parseScanOutput('null', base).length === 0)
 }
 

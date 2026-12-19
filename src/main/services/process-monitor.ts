@@ -1,5 +1,6 @@
 import * as profilesRepo from '../db/repos/profiles.repo'
 import * as log from '../utils/log'
+import { isPidAlive } from '../utils/process'
 import {
   normalizePathKey,
   resumeScanning,
@@ -17,7 +18,7 @@ import * as registry from './runtime-registry'
 
 const POLL_MS = 3000
 const POLL_IDLE_MS = 10000
-/** Số lượt quét liên tiếp không thấy process mới detach (tránh nháy do PowerShell chậm). */
+/** Chưa chắc chắn (quét hỏng, danh sách cũ…) thì cần từng này lượt liên tiếp mới detach. */
 const MISS_LIMIT = 2
 
 interface MonitorOptions {
@@ -29,11 +30,11 @@ interface MonitorOptions {
 let options: MonitorOptions | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
 let running = false
-let scanning: Promise<void> | null = null
-let queuedScan: Promise<void> | null = null
-let initialScan: Promise<void> | null = null
+let scanning: Promise<ScannedBrowserProcess[] | null> | null = null
+let queuedScan: Promise<ScannedBrowserProcess[] | null> | null = null
+let initialScan: Promise<unknown> | null = null
 const missCounts = new Map<string, number>()
-let lastScan: ScannedBrowserProcess[] = []
+let scanFailing = false
 let closedNotifier: ((profileId: string) => void) | null = null
 
 // Thống kê hiệu năng quét để ghi PROGRESS.md (ms trung bình + CPU ước tính).
@@ -47,12 +48,8 @@ export function setClosedNotifier(fn: (profileId: string) => void): void {
 // Detach ở bất kỳ đường nào (monitor, closeProfile) đều phát profile:closed
 // ngoài status-changed mà registry đã phát qua onRuntimeChanged.
 registry.onRuntimeChanged((change) => {
-  if (!change.running) {
-    missCounts.delete(change.profileId)
-    closedNotifier?.(change.profileId)
-  } else {
-    missCounts.delete(change.profileId)
-  }
+  missCounts.delete(change.profileId)
+  if (!change.running) closedNotifier?.(change.profileId)
 })
 
 // Child của launcher exit: KHÔNG detach ngay (browser có thể đã chuyển giao
@@ -67,36 +64,51 @@ registry.onChildExit(() => {
   })
 })
 
-function reconcile(found: ScannedBrowserProcess[]): void {
-  lastScan = found
-  // Map userDataDir → profileId từ DB (làm mới mỗi lượt: profile tạo/xoá
-  // được nhận ngay, chi phí không đáng kể với số profile nhỏ).
-  const byDir = new Map<string, string>()
-  for (const profile of profilesRepo.list()) {
-    byDir.set(normalizePathKey(profile.userDataDir), profile.id)
-  }
-
+/**
+ * Đối chiếu registry với kết quả quét. found = null: lượt quét hỏng → chỉ dựa vào PID còn sống
+ * hay không, để profile đã tắt không kẹt "đang mở" khi PowerShell không dùng được.
+ */
+function reconcile(found: ScannedBrowserProcess[] | null): void {
   const foundProfileIds = new Set<string>()
-  for (const proc of found) {
-    const profileId = byDir.get(normalizePathKey(proc.userDataDir))
-    if (!profileId || foundProfileIds.has(profileId)) continue
-    foundProfileIds.add(profileId)
-    missCounts.delete(profileId)
-    // Chưa có trong registry → profile mồ côi (app vừa restart) attach;
-    // đã có nhưng pid khác → cập nhật pid.
-    registry.attachOrUpdate(profileId, proc.pid)
+  // Profile có process trong danh sách nhưng đã tắt: danh sách cũ, chờ lượt sau mới kết luận.
+  const staleProfileIds = new Set<string>()
+  if (found) {
+    // Map userDataDir → profileId từ DB (làm mới mỗi lượt: profile tạo/xoá
+    // được nhận ngay, chi phí không đáng kể với số profile nhỏ).
+    const byDir = new Map<string, string>()
+    for (const profile of profilesRepo.list()) {
+      byDir.set(normalizePathKey(profile.userDataDir), profile.id)
+    }
+    for (const proc of found) {
+      const profileId = byDir.get(normalizePathKey(proc.userDataDir))
+      if (!profileId || foundProfileIds.has(profileId)) continue
+      // Danh sách chụp trước khi browser tắt: attach lại sẽ làm profile vừa đóng nháy "đang mở".
+      if (!isPidAlive(proc.pid)) {
+        staleProfileIds.add(profileId)
+        continue
+      }
+      foundProfileIds.add(profileId)
+      missCounts.delete(profileId)
+      // Chưa có trong registry → profile mồ côi (app vừa restart) attach;
+      // đã có nhưng pid khác → cập nhật pid.
+      registry.attachOrUpdate(profileId, proc.pid)
+    }
   }
 
   for (const entry of registry.all()) {
     if (foundProfileIds.has(entry.profileId)) continue
-    // Child do chính app spawn còn sống (chưa exit) thì chắc chắn đang chạy,
-    // scan chưa thấy chỉ là chậm — không tính lượt hụt.
-    if (entry.child && entry.child.exitCode === null && !entry.child.killed) {
+    // Process do chính app spawn còn sống thì chắc chắn đang chạy, scan chưa thấy chỉ là chậm.
+    // Hỏi thẳng Windows chứ không chỉ chờ sự kiện 'exit' của child (S14 từng nghi bị sót).
+    const pidAlive = isPidAlive(entry.pid)
+    if ((found === null || entry.child?.pid === entry.pid) && pidAlive) {
       missCounts.delete(entry.profileId)
       continue
     }
     const misses = (missCounts.get(entry.profileId) ?? 0) + 1
-    if (misses >= MISS_LIMIT) {
+    // Quét thành công không thấy + PID đã chết = chắc chắn đã đóng, không cần chờ lượt 2
+    // (profile mồ côi không có sự kiện exit, chờ 2 lượt mất tới ~7 giây).
+    const certain = found !== null && !pidAlive && !staleProfileIds.has(entry.profileId)
+    if (certain || misses >= MISS_LIMIT) {
       log.info(
         `[monitor] Profile ${entry.profileId} (PID ${entry.pid}) không còn process sau ${misses} lượt quét — đánh dấu đã đóng`
       )
@@ -107,28 +119,40 @@ function reconcile(found: ScannedBrowserProcess[]): void {
   }
 }
 
-async function runScan(): Promise<void> {
+/** Trả danh sách process thấy được; null = lượt quét hỏng (không có nghĩa là không có process). */
+async function runScan(): Promise<ScannedBrowserProcess[] | null> {
   const startedAt = Date.now()
+  let found: ScannedBrowserProcess[] | null = null
   try {
-    const found = await scanBrowserProcesses()
+    found = await scanBrowserProcesses()
     const elapsed = Date.now() - startedAt
     scanCount++
     scanTotalMs += elapsed
+    if (scanFailing) log.info('[monitor] Quét process hoạt động lại')
+    scanFailing = false
     if (options?.dev) {
       log.info(
         `[monitor] Quét process ${elapsed}ms (trung bình ${Math.round(scanTotalMs / scanCount)}ms/${scanCount} lượt, thấy ${found.length} process profile)`
       )
     }
+  } catch (err) {
+    if (!running) return null
+    // Chỉ log lần hỏng đầu, không ghi lặp mỗi 3 giây.
+    if (!scanFailing) log.warn('[monitor] Quét process lỗi, tạm theo dõi bằng PID:', err)
+    scanFailing = true
+  }
+  if (!running) return null
+  try {
     reconcile(found)
   } catch (err) {
-    // Quét lỗi/timeout: giữ nguyên trạng thái, không tính lượt hụt.
-    if (running) log.warn('[monitor] Quét process lỗi, giữ nguyên trạng thái:', err)
+    log.warn('[monitor] Không đối chiếu được trạng thái:', err)
   }
+  return found
 }
 
-/** Quét ngay 1 lượt; đang quét dở thì xếp hàng quét lại ngay sau khi xong. */
-export function scanNow(): Promise<void> {
-  if (!running) return Promise.resolve()
+/** Quét ngay 1 lượt; đang quét dở thì xếp hàng quét lại ngay sau khi xong. null = quét hỏng. */
+export function scanNow(): Promise<ScannedBrowserProcess[] | null> {
+  if (!running) return Promise.resolve(null)
   if (scanning) {
     // Gộp mọi lượt gọi trong lúc đang quét thành đúng 1 lượt quét tiếp theo.
     queuedScan ??= scanning.then(() => {
@@ -143,14 +167,9 @@ export function scanNow(): Promise<void> {
   return scanning
 }
 
-/** Kết quả quét mới nhất (closeProfile xác nhận PID trước khi taskkill, chống PID tái sử dụng). */
-export function getLastScan(): ScannedBrowserProcess[] {
-  return lastScan
-}
-
 /** Chờ lượt quét đầu tiên lúc khởi động xong (renderer hỏi statuses sau đó mới đúng profile mồ côi). */
-export function whenInitialScanDone(): Promise<void> {
-  return initialScan ?? Promise.resolve()
+export async function whenInitialScanDone(): Promise<void> {
+  await initialScan
 }
 
 function scheduleNext(): void {

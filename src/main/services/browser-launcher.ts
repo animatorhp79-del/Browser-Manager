@@ -8,8 +8,9 @@ import * as browsersRepo from '../db/repos/browsers.repo'
 import * as profilesRepo from '../db/repos/profiles.repo'
 import { errorCode, isPermissionError } from '../utils/fs'
 import * as log from '../utils/log'
+import { isPidAlive } from '../utils/process'
 import { mergePreferences } from './prefs-manager'
-import { getLastScan, scanNow } from './process-monitor'
+import { scanNow } from './process-monitor'
 import { normalizePathKey } from './process-scanner'
 import { getProxyWithSecret, type ProxyWithSecret } from './proxy-service'
 import * as registry from './runtime-registry'
@@ -201,20 +202,10 @@ export async function launchProfile(optsInput: unknown): Promise<{ pid: number }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** Process còn sống không: kill(pid, 0) ném ESRCH khi đã chết, EPERM khi còn sống khác quyền. */
-function isPidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'EPERM'
-  }
-}
-
 /** Chạy taskkill, chờ xong, không parse output (output bị dịch theo ngôn ngữ Windows). */
 function runTaskkill(args: string[]): Promise<number | null> {
   return new Promise((resolvePromise) => {
-    const child = spawn('taskkill', args, { windowsHide: true, stdio: 'ignore' })
+    const child = spawn('taskkill', args, { windowsHide: true, stdio: 'ignore', timeout: 5000 })
     child.on('error', () => resolvePromise(null))
     child.on('close', (code) => resolvePromise(code))
   })
@@ -223,9 +214,21 @@ function runTaskkill(args: string[]): Promise<number | null> {
 /**
  * Đóng profile êm (S15, REVIEW D4): taskkill /PID (KHÔNG /T, không /F — gửi
  * WM_CLOSE), 2,5s còn sống gửi lại 1 lần, poll tối đa 5s, còn thì /T /F.
- * Không chạy → im lặng thành công.
+ * Không chạy → im lặng thành công. Không đóng được → PROFILE_CLOSE_FAILED, giữ trạng thái đang mở.
+ * Gọi lại trong lúc đang đóng → chờ chung lần đang chạy.
  */
-export async function closeProfile(idInput: unknown): Promise<void> {
+export function closeProfile(idInput: unknown): Promise<void> {
+  if (typeof idInput !== 'string') return doCloseProfile(idInput)
+  const current = closing.get(idInput)
+  if (current) return current
+  const promise = doCloseProfile(idInput).finally(() => closing.delete(idInput))
+  closing.set(idInput, promise)
+  return promise
+}
+
+const closing = new Map<string, Promise<void>>()
+
+async function doCloseProfile(idInput: unknown): Promise<void> {
   if (typeof idInput !== 'string' || idInput.length === 0) {
     throw new AppError('VALIDATION_ERROR', { field: 'id' })
   }
@@ -237,22 +240,22 @@ export async function closeProfile(idInput: unknown): Promise<void> {
   const entry = registry.get(profile.id)
   if (!entry) return // Không chạy: im lặng thành công.
 
-  const pid = entry.pid
-  // PID có thể bị Windows tái sử dụng: quét mới nhất xác nhận pid vẫn là
-  // process của đúng user-data-dir này; không khớp → coi như đã đóng, KHÔNG kill.
-  await scanNow()
-  const confirmed = getLastScan().some(
-    (proc) =>
-      proc.pid === pid &&
-      normalizePathKey(proc.userDataDir) === normalizePathKey(profile.userDataDir)
-  )
-  if (!confirmed) {
-    log.warn(
-      `[launcher] Đóng profile ${profile.id}: PID ${pid} không còn khớp user-data-dir trong lượt quét mới nhất — coi như đã đóng, không kill`
-    )
-    registry.detach(profile.id)
-    return
+  // Process do chính app spawn: app còn giữ handle nên Windows không tái sử dụng PID → đóng luôn.
+  // Còn lại (profile mồ côi, browser tự chuyển process): quét lại để chắc PID vẫn là browser của
+  // đúng user-data-dir này. Quét hỏng thì không biết chắc → báo lỗi, không kill và không báo đã đóng.
+  if (entry.child?.pid !== entry.pid || !isPidAlive(entry.pid)) {
+    const found = await scanNow()
+    if (found === null && isPidAlive(entry.pid)) throw new AppError('PROFILE_CLOSE_FAILED')
+    const key = normalizePathKey(profile.userDataDir)
+    const proc = found?.find((p) => normalizePathKey(p.userDataDir) === key && isPidAlive(p.pid))
+    if (!proc) {
+      log.info(`[launcher] Đóng profile ${profile.id}: browser đã tắt từ trước, không kill`)
+      registry.detach(profile.id)
+      return
+    }
+    entry.pid = proc.pid
   }
+  const pid = entry.pid
 
   const startedAt = Date.now()
   const gentleCode = await runTaskkill(['/PID', String(pid)])
@@ -285,10 +288,8 @@ export async function closeProfile(idInput: unknown): Promise<void> {
 
   if (isPidAlive(pid)) {
     log.error(`[launcher] Profile ${profile.id} (PID ${pid}) vẫn còn sống sau đóng cưỡng bức`)
-  } else {
-    log.info(
-      `[launcher] Đã đóng profile ${profile.id} (PID ${pid}) sau ${Date.now() - startedAt}ms`
-    )
+    throw new AppError('PROFILE_CLOSE_FAILED')
   }
+  log.info(`[launcher] Đã đóng profile ${profile.id} (PID ${pid}) sau ${Date.now() - startedAt}ms`)
   registry.detach(profile.id)
 }

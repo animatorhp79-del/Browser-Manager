@@ -181,7 +181,7 @@ try {
   console.log(`INFO số lần gửi lệnh đóng: ${sent}, ~${Date.now() - t}ms`)
   check('taskkill không /T không /F (REVIEW D4) → Chrome đóng êm', n === 0, { sent, n })
   if (n > 0) kill(main[0].ProcessId, '/T', '/F')
-  await sleep(1000)
+  check('profile mồ côi bị tắt tay → về đã đóng dưới 5s (S15)', await waitClosed(5000))
   const second = await app.call('profiles', 'launch', { ...opts, blockLocation: false })
   check('Chrome đã đóng → mở lại được', second.ok, second)
   await sleep(3000)

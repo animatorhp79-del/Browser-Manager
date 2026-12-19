@@ -54,12 +54,8 @@ interface RawProcess {
 export function parseScanOutput(text: string, profilesBaseDir: string): ScannedBrowserProcess[] {
   const trimmed = text.replace(/^\uFEFF/, '').trim()
   if (trimmed === '') return []
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(trimmed)
-  } catch {
-    return []
-  }
+  // JSON hỏng → ném lỗi (lượt quét hỏng), không trả [] vì [] nghĩa là "không browser nào chạy".
+  const parsed: unknown = JSON.parse(trimmed)
   // ConvertTo-Json trả object đơn (không phải mảng) khi chỉ có 1 process.
   const rows: RawProcess[] = Array.isArray(parsed)
     ? (parsed as RawProcess[])
