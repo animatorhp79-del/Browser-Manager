@@ -82,6 +82,7 @@ Chromium: 1 = Allow, 2 = Block, 3 = Ask. Giá trị 0 không hợp lệ.
 | B11 | UI_SPEC dùng `shadow-[var(--shadow-*)]` | **`shadow-sm` / `shadow-md` / `shadow-lg` / `shadow-glow`** (đã khai báo trong tailwind.config.js). Tailwind 3 hiểu `shadow-[var(--x)]` là màu bóng → không có bóng |
 | B12 | UI_SPEC dùng `bg-[var(--x)]/25`, `border-[var(--x)]/40` | **`bg-[color-mix(in_srgb,var(--x)_25%,transparent)]`** (tương tự cho border). Tailwind 3 không sinh CSS cho `[var(--x)]/N` |
 | B13 | Recipe UI_SPEC dùng `rounded-lg/xl/2xl` theo số mặc định Tailwind, lệch token mục 2.5 | Theo token: badge **`rounded-sm`** (6), nút/ô nhập/item/thẻ chọn **`rounded-md`** (10), card/panel **`rounded-lg`** (14), modal **`rounded-xl`** (20). KHÔNG dùng `rounded-2xl` |
+| B14 | UI_SPEC 2.7/5.12: toast `z-40`, modal `z-50` | Toast **`z-60`**: lỗi xảy ra khi đang mở modal (lưu form, test proxy) phải đọc và đóng được, không nằm dưới lớp mờ |
 
 ---
 

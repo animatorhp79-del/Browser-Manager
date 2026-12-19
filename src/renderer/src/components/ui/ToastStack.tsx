@@ -54,10 +54,10 @@ function ToastItem({ toast }: { toast: Toast }): React.JSX.Element {
         setHovered(false)
         resume(toast.id)
       }}
-      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 shadow-[var(--shadow-lg)]"
+      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 shadow-lg"
     >
       <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${style.badge}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${style.badge}`}
       >
         {style.icon}
       </div>
@@ -92,11 +92,12 @@ function ToastItem({ toast }: { toast: Toast }): React.JSX.Element {
   )
 }
 
-/** Stack toast góc dưới phải (UI_SPEC 5.12 + 7.3, SPEC 4.9). */
+/** Stack toast góc dưới phải (UI_SPEC 5.12 + 7.3, SPEC 4.9).
+ *  z-60 chứ không z-40: phải nổi trên modal, nếu không lỗi khi lưu form bị lớp mờ che (REVIEW B14). */
 export function ToastStack(): React.JSX.Element {
   const toasts = useToastStore((state) => state.toasts)
   return (
-    <div className="pointer-events-none fixed bottom-12 right-4 z-40 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-2">
+    <div className="pointer-events-none fixed bottom-12 right-4 z-60 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-2">
       <AnimatePresence>
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} />

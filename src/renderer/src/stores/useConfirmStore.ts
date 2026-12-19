@@ -19,7 +19,9 @@ interface QueuedConfirm {
 }
 
 interface ConfirmState {
+  /** Giữ lại nội dung sau khi đóng để Modal còn chạy hiệu ứng đóng; xem `open` để biết đang mở. */
   current: ActiveConfirm | null
+  open: boolean
   confirm: (options: ConfirmOptions) => Promise<boolean>
   resolveCurrent: (ok: boolean) => void
 }
@@ -34,32 +36,33 @@ let promoting = false
 export const useConfirmStore = create<ConfirmState>((set, get) => {
   const promoteNext = (): void => {
     const next = queue.shift()
-    // Đã qua giai đoạn chờ: confirm() gọi tiếp sẽ xếp hàng vì current khác null,
+    // Đã qua giai đoạn chờ: confirm() gọi tiếp sẽ xếp hàng vì open = true,
     // không được giữ promoting=true kẻo mọi confirm sau bị kẹt trong hàng đợi.
     promoting = false
     if (!next) return
     pendingResolve = next.resolve
-    set({ current: { ...next.options, id: crypto.randomUUID() } })
+    set({ current: { ...next.options, id: crypto.randomUUID() }, open: true })
   }
 
   return {
     current: null,
+    open: false,
 
     confirm: (options) =>
       new Promise<boolean>((resolve) => {
-        if (get().current !== null || promoting) {
+        if (get().open || promoting) {
           queue.push({ options, resolve })
           return
         }
         pendingResolve = resolve
-        set({ current: { ...options, id: crypto.randomUUID() } })
+        set({ current: { ...options, id: crypto.randomUUID() }, open: true })
       }),
 
     resolveCurrent: (ok) => {
-      if (get().current === null) return
+      if (!get().open) return
       const resolve = pendingResolve
       pendingResolve = null
-      set({ current: null })
+      set({ open: false })
       // Promise LUÔN resolve, kể cả Esc/backdrop (ok=false).
       resolve?.(ok)
       if (queue.length > 0) {

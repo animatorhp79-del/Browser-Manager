@@ -97,6 +97,9 @@ export const STRINGS = {
     },
     // Tên trường trong VALIDATION_ERROR → tiếng Việt hiển thị cho người dùng.
     fields: {
+      // 'input' = cả gói dữ liệu sai dạng, không phải một ô nào → chỉ hiện "Dữ liệu không hợp lệ".
+      input: '',
+      settings: 'Cài đặt',
       name: 'Tên',
       notes: 'Ghi chú',
       host: 'Host',
@@ -108,6 +111,9 @@ export const STRINGS = {
       theme: 'Giao diện',
       incognito: 'Ẩn danh',
       blockLocation: 'Chặn vị trí',
+      incognitoDefault: 'Ẩn danh',
+      blockLocationDefault: 'Chặn vị trí',
+      clearPassword: 'Xoá mật khẩu',
       proxyId: 'Proxy',
       userDataDir: 'Thư mục dữ liệu'
     }

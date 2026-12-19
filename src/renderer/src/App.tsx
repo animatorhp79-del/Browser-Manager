@@ -24,7 +24,8 @@ async function showStartupWarnings(): Promise<void> {
   try {
     const warnings = await window.api.app.getStartupWarnings()
     for (const code of warnings) {
-      pushToast({ type: 'warning', title: errorMessage({ code }) })
+      // Mất dữ liệu cũ là chuyện lớn: để người dùng tự đóng, không tự tắt sau 6s.
+      pushToast({ type: 'warning', title: errorMessage({ code }), duration: null })
     }
   } catch (err) {
     console.error('[startup] Không đọc được cảnh báo khởi động:', err)

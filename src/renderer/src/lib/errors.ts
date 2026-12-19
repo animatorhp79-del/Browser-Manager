@@ -5,6 +5,11 @@ import { pushToast } from '../stores/useToastStore'
 const MESSAGES: Partial<Record<ErrorCode, string>> = STRINGS.error.messages
 const FIELDS: Record<string, string> = STRINGS.error.fields
 
+/** Chỉ tra khoá khai báo thật; code 'constructor' không được lấy nhầm hàm của Object.prototype. */
+function lookup(table: Partial<Record<string, string>>, key: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -17,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function errorMessage(err: unknown): string {
   if (!isRecord(err) || typeof err.code !== 'string') return STRINGS.error.unknown
-  const template = MESSAGES[err.code as ErrorCode]
+  const template = lookup(MESSAGES, err.code)
   if (template === undefined) return STRINGS.error.unknown
 
   const params = isRecord(err.params) ? err.params : {}
@@ -26,7 +31,7 @@ export function errorMessage(err: unknown): string {
     if (value === undefined || value === null) return ''
     const text = String(value)
     // VALIDATION_ERROR: tên trường kỹ thuật → tiếng Việt (port → Cổng).
-    if (key === 'field') return FIELDS[text] ?? text
+    if (key === 'field') return lookup(FIELDS, text) ?? text
     return text
   })
   // Thiếu param: bỏ dấu hai chấm/chấm thừa ở cuối, không hiện "{field}" nguyên văn.

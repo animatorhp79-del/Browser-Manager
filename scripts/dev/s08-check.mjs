@@ -110,7 +110,7 @@ const toastDom = () =>
 
 await send('Runtime.enable')
 await send('Page.enable')
-if (MODE !== 'prod') {
+if (MODE === 'main') {
   // Chờ hook dev + app load xong.
   for (let i = 0; i < 40; i++) {
     if (await evaluate(`!!window.__bmDev`)) break
@@ -138,7 +138,7 @@ if (MODE === 'corrupted') {
   // Toast warning tự tắt sau 6s nên reload trang rồi đọc ngay trong lúc còn hiện.
   await send('Page.reload')
   for (let i = 0; i < 40; i++) {
-    if (await evaluate(`!!window.__bmDev`)) break
+    if (await evaluate(`!!document.querySelector('h1')`)) break
     await sleep(250)
   }
   await sleep(600)
