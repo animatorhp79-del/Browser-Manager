@@ -29,6 +29,10 @@ try {
   # --- Biên: khoá 1 file trong thư mục profile (FileShare.None) rồi delete ---
   $lockedFile = Join-Path $lock.userDataDir 'locked.txt'
   [IO.File]::WriteAllText($lockedFile, 'khoa file')
+  # File đứng trước file bị khoá: không được mất khi xoá thất bại.
+  $cookies = Join-Path $lock.userDataDir 'Default\Cookies'
+  New-Item -ItemType Directory (Split-Path $cookies) -Force | Out-Null
+  [IO.File]::WriteAllText($cookies, 'cookie')
   $handle = [IO.File]::Open($lockedFile, 'Open', 'ReadWrite', 'None')
   try {
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -37,6 +41,7 @@ try {
   } finally { $handle.Close() }
   Check 'delete khi file bị khoá → DIR_PERMISSION_DENIED' `
     (-not $res.ok -and $res.code -eq 'DIR_PERMISSION_DENIED') "($($res.code), $($sw.ElapsedMilliseconds)ms)"
+  Check 'xoá thất bại → dữ liệu profile KHÔNG mất file nào' ((Test-Path $cookies) -and (Test-Path $lockedFile))
   Check 'có thử lại trước khi báo lỗi (>= 1.4s cho 3 lần cách 500ms)' ($sw.ElapsedMilliseconds -ge 1400)
   $list = node "$root\scripts\dev\s09-check.mjs" list | ConvertFrom-Json
   Check 'record DB còn nguyên sau delete thất bại' (@($list | Where-Object id -eq $lock.id).Count -eq 1)
@@ -56,6 +61,13 @@ try {
   Check 'thư mục ngoài profiles KHÔNG bị xoá, file đánh dấu còn nguyên' (Test-Path $marker)
   $list = node "$root\scripts\dev\s09-check.mjs" list | ConvertFrom-Json
   Check 'record DB còn nguyên sau delete bị từ chối' (@($list | Where-Object id -eq $outProfile.id).Count -eq 1)
+
+  # --- Biên: user_data_dir = profiles\chrome (nằm trong profiles nhưng chứa mọi profile Chrome) ---
+  $chromeDir = Split-Path $outProfile.userDataDir
+  node "$root\scripts\dev\s09-db.mjs" $dbPath $outProfile.id $chromeDir | Out-Null
+  $res = node "$root\scripts\dev\s09-check.mjs" call-delete $outProfile.id | ConvertFrom-Json
+  Check 'delete profile trỏ vào profiles\chrome → báo lỗi' (-not $res.ok) "($($res.code))"
+  Check 'thư mục profiles\chrome còn nguyên' (Test-Path $outProfile.userDataDir)
 
   # Khôi phục DB rồi xoá dọn: profile test biến mất, thư mục ngoài vẫn còn.
   node "$root\scripts\dev\s09-db.mjs" $dbPath $outProfile.id $outProfile.userDataDir | Out-Null

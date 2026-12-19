@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { AppError } from '@shared/errors'
 import type { Profile } from '@shared/types'
@@ -10,6 +10,7 @@ import {
 } from '@shared/validation'
 import * as profilesRepo from '../db/repos/profiles.repo'
 import * as proxiesRepo from '../db/repos/proxies.repo'
+import { isPermissionError, retryOnLocked } from '../utils/fs'
 import { getProfileDir, getProfilesBaseDir } from '../utils/paths'
 import * as log from '../utils/log'
 import { setGeolocationBlocked } from './prefs-manager'
@@ -26,19 +27,6 @@ let isProfileRunning: (id: string) => boolean = () => false
 
 export function setIsProfileRunning(fn: (id: string) => boolean): void {
   isProfileRunning = fn
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
-}
-
-function errorCode(err: unknown): string | undefined {
-  return err instanceof Error && 'code' in err ? String(err.code) : undefined
-}
-
-function isPermissionError(err: unknown): boolean {
-  const code = errorCode(err)
-  return code === 'EPERM' || code === 'EACCES' || code === 'EBUSY'
 }
 
 /** id từ IPC: phải là chuỗi không rỗng, sai kiểu → VALIDATION_ERROR (AGENTS 4b.3). */
@@ -96,7 +84,7 @@ export async function createProfile(input: unknown): Promise<Profile> {
     // Rollback: insert/ghi Preferences lỗi thì xoá thư mục vừa tạo,
     // không để thư mục mồ côi không có record DB.
     try {
-      rmSync(userDataDir, { recursive: true, force: true })
+      await retryOnLocked(() => rmSync(userDataDir, { recursive: true, force: true }), 500)
     } catch (rollbackErr) {
       log.warn('[profiles] Rollback xoá thư mục thất bại:', userDataDir, rollbackErr)
     }
@@ -138,15 +126,36 @@ export async function updateProfile(idInput: unknown, patchInput: unknown): Prom
 }
 
 /**
- * userDataDir có nằm BÊN TRONG thư mục profiles không (chống xoá nhầm).
- * Dùng path.relative, KHÔNG startsWith (".../profiles2/..." sẽ lọt) — AGENTS 4b.5.
+ * Thư mục có được phép xoá không (chống xoá nhầm khi DB bị sửa tay):
+ * - phải nằm BÊN TRONG thư mục profiles — dùng path.relative, KHÔNG startsWith
+ *   (".../profiles2/..." sẽ lọt) — AGENTS 4b.5;
+ * - phải đúng là thư mục của CHÍNH profile này: "profiles\chrome" hay thư mục của
+ *   profile khác cũng nằm bên trong, nhưng xoá là mất dữ liệu của profile khác.
  * So sánh không phân biệt hoa/thường vì Windows.
  */
-function isInsideProfilesBaseDir(userDataDir: string): boolean {
+function isOwnProfileDir(profile: Profile): boolean {
   const base = resolve(getProfilesBaseDir()).toLowerCase()
-  const target = resolve(userDataDir).toLowerCase()
+  const target = resolve(profile.userDataDir).toLowerCase()
+  const own = resolve(getProfileDir(profile.browserId, profile.id)).toLowerCase()
   const rel = relative(base, target)
-  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
+  const inside = rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
+  return inside && target === own
+}
+
+/**
+ * Xoá thư mục profile theo kiểu "được cả hoặc không mất gì": đổi tên sang
+ * <dir>.deleting rồi mới xoá. Xoá thẳng bằng rmSync mà gặp 1 file bị khoá thì các
+ * file trước nó (Cookies, Login Data…) đã mất, dù báo lỗi và record DB còn nguyên.
+ * Windows từ chối đổi tên thư mục khi bên trong có file đang mở → dữ liệu còn đủ.
+ */
+async function removeProfileDir(dir: string): Promise<void> {
+  const trash = `${dir}.deleting`
+  const removeTrash = (): void => rmSync(trash, { recursive: true, force: true })
+  // Sót lại từ lần xoá trước bị ngắt giữa chừng.
+  await retryOnLocked(removeTrash, 500)
+  if (!existsSync(dir)) return
+  await retryOnLocked(() => renameSync(dir, trash), 500)
+  await retryOnLocked(removeTrash, 500)
 }
 
 export async function deleteProfile(idInput: unknown): Promise<void> {
@@ -159,12 +168,12 @@ export async function deleteProfile(idInput: unknown): Promise<void> {
     throw new AppError('PROFILE_IS_RUNNING')
   }
 
-  if (!isInsideProfilesBaseDir(existing.userDataDir)) {
-    // DB bị sửa tay / dữ liệu lạ: từ chối xoá thư mục ngoài vùng an toàn.
+  if (!isOwnProfileDir(existing)) {
+    // DB bị sửa tay / dữ liệu lạ: từ chối xoá thư mục không phải của profile này.
     // Không có mã lỗi riêng cho trường hợp này trong SPEC §9 + REVIEW,
     // dùng DIR_PERMISSION_DENIED (chi tiết ghi log ở main).
     log.error(
-      '[profiles] Từ chối xoá profile có userDataDir ngoài thư mục profiles:',
+      '[profiles] Từ chối xoá profile có userDataDir không phải thư mục của nó:',
       existing.userDataDir
     )
     throw new AppError('DIR_PERMISSION_DENIED')
@@ -173,18 +182,12 @@ export async function deleteProfile(idInput: unknown): Promise<void> {
   // Xoá thư mục trước, xoá DB sau khi thành công: xoá thư mục lỗi thì
   // record DB còn nguyên để người dùng thử lại.
   // EBUSY/EPERM (file đang bị khoá) → thử lại 3 lần cách 500ms (AGENTS 4b.5).
-  for (let attempt = 0; ; attempt++) {
-    try {
-      rmSync(existing.userDataDir, { recursive: true, force: true })
-      break
-    } catch (err) {
-      if (isPermissionError(err) && attempt < 3) {
-        await sleep(500)
-        continue
-      }
-      if (isPermissionError(err)) throw new AppError('DIR_PERMISSION_DENIED')
-      throw err
-    }
+  try {
+    await removeProfileDir(existing.userDataDir)
+  } catch (err) {
+    log.warn('[profiles] Xoá thư mục profile thất bại:', existing.userDataDir, err)
+    if (isPermissionError(err)) throw new AppError('DIR_PERMISSION_DENIED')
+    throw err
   }
 
   profilesRepo.remove(id)

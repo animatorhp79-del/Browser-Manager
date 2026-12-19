@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { errorCode, retryOnLocked } from '../utils/fs'
 import * as log from '../utils/log'
 
 // Đọc/ghi file Default/Preferences của profile (S09, REVIEW D5).
@@ -19,24 +20,24 @@ export function getPreferencesPath(userDataDir: string): string {
   return join(userDataDir, 'Default', 'Preferences')
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-function errorCode(err: unknown): string | undefined {
-  return err instanceof Error && 'code' in err ? String(err.code) : undefined
-}
-
 /**
  * Đọc Preferences → object. Chưa có file → {}.
  * JSON hỏng (hoặc không phải object) → backup thành Preferences.bak rồi trả {}
  * để lần ghi sau tạo file mới sạch, không mất hẳn file cũ.
+ * Không ĐỌC được (file bị khoá, thiếu quyền…) → ném lỗi: file vẫn tốt, coi là
+ * hỏng thì lần ghi sau sẽ đè mất toàn bộ Preferences của người dùng.
  */
 export function readPreferences(userDataDir: string): PreferencesObject {
   const file = getPreferencesPath(userDataDir)
-  if (!existsSync(file)) return {}
+  let text: string
   try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
+    text = readFileSync(file, 'utf8')
+  } catch (err) {
+    if (errorCode(err) === 'ENOENT') return {}
+    throw err
+  }
+  try {
+    const parsed: unknown = JSON.parse(text)
     if (isPlainObject(parsed)) return parsed
     throw new Error('Preferences không phải JSON object')
   } catch (err) {
@@ -84,7 +85,7 @@ function deepMerge(target: PreferencesObject, patch: PreferencesObject): void {
 
 /**
  * Deep-merge patch vào Preferences rồi ghi atomic: ghi Preferences.tmp rồi
- * rename đè. Rename lỗi EPERM/EBUSY (Windows khoá file) → thử lại 3 lần
+ * rename đè. Đọc/rename gặp file bị khoá → thử lại 3 lần
  * cách 200ms (AGENTS 4b.5). Tự tạo thư mục Default nếu chưa có.
  * Trả về object Preferences sau merge.
  */
@@ -95,32 +96,23 @@ export async function mergePreferences(
   const defaultDir = join(userDataDir, 'Default')
   mkdirSync(defaultDir, { recursive: true })
 
-  const current = readPreferences(userDataDir)
+  const current = await retryOnLocked(() => readPreferences(userDataDir), 200)
   deepMerge(current, patch)
 
   const file = getPreferencesPath(userDataDir)
   const tmp = `${file}.tmp`
-  writeFileSync(tmp, JSON.stringify(current), 'utf8')
-
-  // Lần đầu + tối đa 3 lần thử lại khi bị khoá file.
-  for (let attempt = 0; ; attempt++) {
+  try {
+    writeFileSync(tmp, JSON.stringify(current), 'utf8')
+    await retryOnLocked(() => renameSync(tmp, file), 200)
+  } catch (err) {
     try {
-      renameSync(tmp, file)
-      return current
-    } catch (err) {
-      const code = errorCode(err)
-      if ((code === 'EPERM' || code === 'EBUSY') && attempt < 3) {
-        await sleep(200)
-        continue
-      }
-      try {
-        rmSync(tmp, { force: true })
-      } catch {
-        // Dọn file tạm thất bại thì thôi, lỗi gốc quan trọng hơn.
-      }
-      throw err
+      rmSync(tmp, { force: true })
+    } catch {
+      // Dọn file tạm thất bại thì thôi, lỗi gốc quan trọng hơn.
     }
+    throw err
   }
+  return current
 }
 
 /**

@@ -60,6 +60,15 @@ async function evaluate(expression) {
   return res.result?.result?.value
 }
 
+// Target CDP xuất hiện trước khi trang + preload nạp xong: chờ window.api, nếu không
+// lệnh đầu tiên sẽ ném TypeError (không có code) và kéo theo hàng loạt ca FAIL giả.
+let apiReady = false
+for (let i = 0; i < 100 && !apiReady; i++) {
+  apiReady = await evaluate(`document.readyState === 'complete' && !!window.api?.profiles`).catch(() => false)
+  if (!apiReady) await new Promise((r) => setTimeout(r, 100))
+}
+if (!apiReady) throw new Error('window.api không sẵn sàng sau 10s')
+
 let failures = 0
 function check(name, cond, detail = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`)
