@@ -5,6 +5,7 @@ import { StatusBar } from './components/layout/StatusBar'
 import { TitleBar } from './components/layout/TitleBar'
 import { ProfileGrid } from './components/profile/ProfileGrid'
 import { ProfileModal } from './components/profile/ProfileModal'
+import { ProxyManagerModal } from './components/proxy/ProxyManagerModal'
 import { ConfirmHost } from './components/ui/ConfirmDialog'
 import { hasOpenModal } from './components/ui/modal-stack'
 import { ToastStack } from './components/ui/ToastStack'
@@ -77,6 +78,7 @@ function App(): React.JSX.Element {
       </div>
       <StatusBar />
       <ProfileModal />
+      <ProxyManagerModal />
       <ToastStack />
       <ConfirmHost />
     </div>

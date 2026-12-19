@@ -63,6 +63,7 @@ function ProfileForm({
   const isEdit = profile !== null
   const browsers = useBrowserStore((state) => state.browsers)
   const proxies = useProxyStore((state) => state.proxies)
+  const openProxyManager = useProxyStore((state) => state.openManager)
   const create = useProfileStore((state) => state.create)
   const update = useProfileStore((state) => state.update)
 
@@ -246,9 +247,18 @@ function ProfileForm({
         </Select>
         <Button
           variant="link"
-          disabled
-          title={STRINGS.profile.proxyUnavailable}
           className="mt-1 px-0"
+          onClick={() =>
+            // ProxyManager chồng lên modal này; lưu xong proxy mới được chọn
+            // sẵn, dữ liệu đang nhập ở đây giữ nguyên (S13).
+            openProxyManager({
+              createNew: true,
+              onCreated: (proxy) => {
+                setProxyId(proxy.id)
+                clearError('proxyId')
+              }
+            })
+          }
         >
           {STRINGS.profile.addProxy}
         </Button>

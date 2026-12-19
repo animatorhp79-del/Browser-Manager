@@ -64,7 +64,6 @@ export const STRINGS = {
     browserLocked: 'Không thể đổi trình duyệt sau khi tạo',
     proxyLabel: 'Proxy',
     addProxy: '+ Thêm proxy mới',
-    proxyUnavailable: 'Quản lý proxy sẽ có ở bản cập nhật sau',
     proxyMissing: 'Proxy không còn tồn tại',
     notesLabel: 'Ghi chú',
     notesPlaceholder: 'Thông tin thêm về profile này...',
@@ -99,6 +98,66 @@ export const STRINGS = {
   proxy: {
     optionLabel: (name: string, host: string, port: number, type: string): string =>
       `${name} — ${host}:${port} (${type.toUpperCase()})`,
+    managerTitle: 'Quản lý proxy',
+    savedCount: (count: number): string => `${count} proxy đã lưu`,
+    emptyList: 'Chưa có proxy nào',
+    addNew: 'Thêm proxy mới',
+    close: 'Đóng',
+    formCreateTitle: 'Thêm proxy mới',
+    formEditTitle: 'Sửa proxy',
+    nameLabel: 'Tên',
+    namePlaceholder: 'VD: US East',
+    typeLabel: 'Loại',
+    hostLabel: 'Host',
+    hostPlaceholder: 'VD: 103.45.12.88 hoặc dán host:port:user:pass',
+    portLabel: 'Port',
+    authLabel: 'Xác thực (tuỳ chọn)',
+    usernameLabel: 'Username',
+    passwordLabel: 'Password',
+    passwordSavedPlaceholder: '••••••• (đã lưu)',
+    showPassword: 'Hiện mật khẩu',
+    hidePassword: 'Ẩn mật khẩu',
+    clearPassword: 'Xoá mật khẩu',
+    passwordWillClear: 'Mật khẩu đã lưu sẽ bị xoá khi bấm Lưu.',
+    test: 'Test kết nối',
+    testing: 'Đang kiểm tra...',
+    testSuccess: (ip: string, country: string | undefined, latencyMs: number | undefined): string =>
+      [
+        'Kết nối thành công',
+        `IP: ${ip}`,
+        country,
+        latencyMs !== undefined ? `${latencyMs}ms` : undefined
+      ]
+        .filter((part) => part !== undefined && part !== '')
+        .join(' • '),
+    testFailed: (reason: string): string => `Kết nối thất bại • ${reason}`,
+    testNeedPassword:
+      'Proxy đã lưu mật khẩu nhưng cấu hình đang sửa khác bản đã lưu. Nhập lại mật khẩu để test cấu hình mới, hoặc lưu trước rồi test.',
+    cancel: 'Huỷ',
+    save: 'Lưu',
+    delete: 'Xoá',
+    createdToast: (name: string): string => `Đã tạo proxy "${name}"`,
+    updatedToast: (name: string): string => `Đã cập nhật proxy "${name}"`,
+    deletedToast: (name: string): string => `Đã xoá proxy "${name}"`,
+    deleteTitle: (name: string): string => `Xoá proxy "${name}"?`,
+    deleteMessage: 'Proxy này sẽ bị xoá khỏi danh sách đã lưu.',
+    deleteMessageAffected: (count: number): string =>
+      `${count} profile đang dùng proxy này sẽ chuyển về không dùng proxy.`,
+    discardTitle: 'Bỏ thay đổi chưa lưu?',
+    discardMessage:
+      'Bạn đang sửa dở proxy này. Chuyển sang proxy khác sẽ mất các thay đổi chưa lưu.',
+    discardConfirm: 'Bỏ thay đổi',
+    lastTestOk: 'Test gần nhất: kết nối được',
+    lastTestFail: 'Test gần nhất: không kết nối được',
+    fieldErrors: {
+      name: 'Tên proxy không được để trống và tối đa 80 ký tự.',
+      type: 'Loại proxy không hợp lệ.',
+      host: 'Host không hợp lệ (chỉ tên miền hoặc địa chỉ IP).',
+      port: 'Cổng phải là số từ 1 đến 65535.',
+      username: 'Có mật khẩu thì phải có username.',
+      password: 'Mật khẩu không hợp lệ.',
+      clearPassword: 'Tuỳ chọn xoá mật khẩu không hợp lệ.'
+    } as Record<string, string>,
     // Mã lỗi test proxy (REVIEW D12) → tiếng Việt; S13 hiển thị kèm detail nếu cần.
     testErrors: {
       REFUSED: 'Proxy từ chối kết nối',

@@ -207,6 +207,7 @@ export function Sidebar(): React.JSX.Element {
   const theme = useUIStore((state) => state.theme)
   const profiles = useProfileStore((state) => state.profiles)
   const proxyCount = useProxyStore((state) => state.proxies.length)
+  const openProxyManager = useProxyStore((state) => state.openManager)
   const toggleTheme = useUIStore((state) => state.toggleTheme)
 
   // Thứ tự cố định Chrome → Edge → Cốc Cốc, không phụ thuộc thứ tự DB trả về.
@@ -245,7 +246,7 @@ export function Sidebar(): React.JSX.Element {
         <div className="mt-2">
           <SidebarItem
             active={false}
-            onClick={() => openModal('proxy')}
+            onClick={() => openProxyManager()}
             icon={<Globe className="h-4 w-4" />}
             label={STRINGS.sidebar.manageProxy}
             count={proxyCount}
