@@ -128,12 +128,19 @@ export function validateProfileFilter(input: unknown): { browserId?: BrowserId; 
 export function validateSettingsPatch(input: unknown): Partial<AppSettings> {
   if (!isRecord(input)) fail('settings')
   for (const key of Object.keys(input)) {
-    if (key !== 'theme') fail(key)
+    if (key !== 'theme' && key !== 'hideEmails') fail(key)
   }
   // Bỏ key undefined để khi merge không ghi đè mất giá trị đang lưu.
-  if (input.theme === undefined) return {}
-  checkOneOf(input.theme, ['dark', 'light'], 'theme')
-  return { theme: input.theme as AppSettings['theme'] }
+  const patch: Partial<AppSettings> = {}
+  if (input.theme !== undefined) {
+    checkOneOf(input.theme, ['dark', 'light'], 'theme')
+    patch.theme = input.theme as AppSettings['theme']
+  }
+  if (input.hideEmails !== undefined) {
+    checkBoolean(input.hideEmails, 'hideEmails')
+    patch.hideEmails = input.hideEmails as boolean
+  }
+  return patch
 }
 
 /** Tuỳ chọn mở profile (S14): profileId bắt buộc, incognito/blockLocation phải là boolean. */

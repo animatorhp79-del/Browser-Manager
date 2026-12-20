@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { EVENTS } from '@shared/ipc'
-import { nativeStatusKey } from '@shared/native-profiles'
+import { nativeProfileKey, nativeStatusKey } from '@shared/native-profiles'
 import { matchesSearch } from '@shared/search'
 import type { BrowserId, NativeProfile } from '@shared/types'
 import { toastError } from '../lib/errors'
 import { STRINGS } from '../lib/strings'
+import { useAccountStore } from './useAccountStore'
 import { pushToast } from './useToastStore'
 import { useUIStore } from './useUIStore'
 
@@ -167,6 +168,7 @@ export function useFilteredNativeProfiles(): NativeProfile[] {
   const activeBrowser = useUIStore((state) => state.activeBrowser)
   const statusFilter = useUIStore((state) => state.statusFilter)
   const sourceFilter = useUIStore((state) => state.sourceFilter)
+  const accounts = useAccountStore((state) => state.accounts.native)
   const search = useUIStore((state) => state.search)
 
   return useMemo(() => {
@@ -177,7 +179,8 @@ export function useFilteredNativeProfiles(): NativeProfile[] {
         const isRunning = running.has(nativeStatusKey(profile.browserId, profile.dirName))
         if (isRunning !== (statusFilter === 'running')) return false
       }
-      return matchesSearch(search, profile.name, profile.notes)
+      const emails = accounts[nativeProfileKey(profile.browserId, profile.dirName)] ?? []
+      return matchesSearch(search, profile.name, profile.notes, ...emails)
     })
-  }, [profiles, running, activeBrowser, statusFilter, sourceFilter, search])
+  }, [profiles, running, activeBrowser, statusFilter, sourceFilter, search, accounts])
 }

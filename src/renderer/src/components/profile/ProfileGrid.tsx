@@ -33,6 +33,7 @@ function SkeletonCard(): React.JSX.Element {
         </div>
       </div>
       <Skeleton className="mt-4 h-3 w-1/2" />
+      <Skeleton className="mt-2 h-3 w-2/5" />
       <Skeleton className="mt-2 h-3 w-3/4" />
       <Skeleton className="mt-5 h-9 w-full" />
     </div>

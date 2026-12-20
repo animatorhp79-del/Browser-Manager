@@ -4,7 +4,7 @@ import * as settingsRepo from '../db/repos/settings.repo'
 import * as log from '../utils/log'
 
 const SETTINGS_KEY = 'appSettings'
-const FALLBACK_SETTINGS: AppSettings = { theme: 'dark' }
+const FALLBACK_SETTINGS: AppSettings = { theme: 'dark', hideEmails: false }
 
 /**
  * Đọc cài đặt từ DB. DB chưa mở được hoặc giá trị lưu không hợp lệ

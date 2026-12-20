@@ -4,6 +4,7 @@ import type {
   BrowserInfo,
   CreateProfileInput,
   DataSize,
+  GoogleAccounts,
   LaunchOptions,
   NativeLaunchOptions,
   NativeNotesInput,
@@ -38,7 +39,8 @@ export const IPC = {
     listNative: 'profiles:list-native',
     launchNative: 'profiles:launch-native',
     closeNative: 'profiles:close-native',
-    updateNativeNotes: 'profiles:update-native-notes'
+    updateNativeNotes: 'profiles:update-native-notes',
+    googleAccounts: 'profiles:google-accounts'
   },
   proxies: {
     list: 'proxies:list',
@@ -122,6 +124,8 @@ export interface Api {
     /** Đóng mọi cửa sổ của đúng profile gốc này, không đụng profile khác. */
     closeNative(ref: NativeProfileRef): Promise<void>
     updateNativeNotes(input: NativeNotesInput): Promise<void>
+    /** Email Google đang đăng nhập của các profile Chrome (S22); chỉ để hiển thị. */
+    googleAccounts(): Promise<GoogleAccounts>
   }
   proxies: {
     list(): Promise<Proxy[]>

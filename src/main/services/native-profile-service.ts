@@ -39,8 +39,8 @@ import { scanBrowserProcesses } from './process-scanner'
 // cứ gì (kể cả lockfile, Preferences). Profile gốc không nằm trong bảng
 // profiles và không đi qua launchProfile/closeProfile/deleteProfile/
 // updateProfile/runtime-registry/process-monitor.
-// Từ Local State chỉ lấy tên thư mục + name; không đọc ra,
-// gửi sang renderer hay ghi log email/tên tài khoản. Log chỉ ghi số lượng.
+// Từ Local State chỉ lấy tên thư mục + name. Email Google do google-account-service đọc
+// riêng (REVIEW D21). Không ghi log email/tên tài khoản, log chỉ ghi số lượng.
 
 /** Lỗi đọc lần trước theo trình duyệt: chỉ ghi log khi lỗi mới hoặc đổi mã. */
 const lastReadError = new Map<BrowserId, string>()
@@ -59,7 +59,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  *   vẫn lỗi → unreadable (2 trình duyệt kia vẫn hiện).
  * - Bỏ mục mà thư mục profile không tồn tại (chỉ kiểm tra tồn tại, không đọc).
  */
-async function readBrowserNative(browserId: BrowserId): Promise<BrowserNativeRead> {
+export async function readBrowserNative(browserId: BrowserId): Promise<BrowserNativeRead> {
   const root = getNativeRootDirs()[browserId]
   if (root === undefined) return { entries: [], unreadable: false }
   const localStatePath = join(root, 'Local State')

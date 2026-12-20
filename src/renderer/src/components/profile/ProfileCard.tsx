@@ -5,6 +5,7 @@ import type { BrowserInfo, Profile, Proxy } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
 import { isBrowserMissing } from '../../stores/useBrowserStore'
+import { useAccountStore } from '../../stores/useAccountStore'
 import { useProfileStore } from '../../stores/useProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
 import { BrowserIcon } from '../BrowserIcon'
@@ -13,6 +14,7 @@ import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { ProxyBadge } from '../ui/ProxyBadge'
 import { StatusDot } from '../ui/StatusDot'
+import { GoogleAccountRow } from './GoogleAccountRow'
 
 export interface ProfileCardProps {
   profile: Profile
@@ -44,6 +46,7 @@ export const ProfileCard = memo(function ProfileCard({
   const openModal = useUIStore((state) => state.openModal)
   const launch = useProfileStore((state) => state.launch)
   const close = useProfileStore((state) => state.close)
+  const emails = useAccountStore((state) => state.accounts.app[profile.id])
   const closing = useProfileStore((state) => state.closingIds.has(profile.id))
   const proxyLost = useProfileStore((state) => state.proxyLostIds.has(profile.id))
   // Shift+bấm Mở (mở ngay không qua modal): loading + ref chặn bấm lần 2
@@ -110,8 +113,10 @@ export const ProfileCard = memo(function ProfileCard({
           <StatusDot running={running} />
         </div>
 
+        <GoogleAccountRow browserId={profile.browserId} emails={emails} />
+
         {proxy !== undefined ? (
-          <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+          <div className="mt-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
             <Globe className="h-3.5 w-3.5 shrink-0" />
             <span
               title={`${proxy.host}:${proxy.port}`}
@@ -123,16 +128,16 @@ export const ProfileCard = memo(function ProfileCard({
             {proxyLostBadge}
           </div>
         ) : profile.proxyId === null ? (
-          <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-muted)]">
+          <div className="mt-2 flex items-center gap-2 text-sm text-[var(--text-muted)]">
             <Globe className="h-3.5 w-3.5 shrink-0" />
             <span>{STRINGS.profile.noProxy}</span>
             {proxyLostBadge}
           </div>
         ) : proxyLostBadge !== null ? (
-          <div className="mt-3 flex items-center">{proxyLostBadge}</div>
+          <div className="mt-2 flex items-center">{proxyLostBadge}</div>
         ) : (
           // Proxy đã bị xoá: không hiện thông tin proxy cũ, giữ chiều cao card.
-          <div aria-hidden="true" className="mt-3 h-5" />
+          <div aria-hidden="true" className="mt-2 h-5" />
         )}
 
         <div className="mt-2 flex min-h-[34px] items-start gap-2 text-sm text-[var(--text-secondary)]">

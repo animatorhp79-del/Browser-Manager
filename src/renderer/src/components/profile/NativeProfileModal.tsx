@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react'
-import { Lock, MapPin } from 'lucide-react'
+import { Lock, Mail, MapPin } from 'lucide-react'
+import { nativeProfileKey } from '@shared/native-profiles'
 import type { NativeProfile } from '@shared/types'
+import { cn } from '../../lib/cn'
+import { maskEmail } from '../../lib/email'
 import { STRINGS } from '../../lib/strings'
+import { useAccountStore } from '../../stores/useAccountStore'
 import { useBrowserStore } from '../../stores/useBrowserStore'
 import { useNativeProfileStore } from '../../stores/useNativeProfileStore'
 import { pushToast } from '../../stores/useToastStore'
@@ -33,6 +37,10 @@ function NativeDetailForm({
 }: NativeDetailFormProps): React.JSX.Element {
   const browsers = useBrowserStore((state) => state.browsers)
   const updateNotes = useNativeProfileStore((state) => state.updateNotes)
+  const hideEmails = useUIStore((state) => state.hideEmails)
+  const emails = useAccountStore(
+    (state) => state.accounts.native[nativeProfileKey(profile.browserId, profile.dirName)]
+  )
   const [notes, setNotes] = useState(profile.notes)
   const [notesError, setNotesError] = useState<string | undefined>(undefined)
   const [saving, setSaving] = useState(false)
@@ -87,6 +95,27 @@ function NativeDetailForm({
             label={STRINGS.native.browserLabel}
             value={browserName}
           />
+          {profile.browserId === 'chrome' && (
+            <InfoRow
+              icon={<Mail className="h-4 w-4" />}
+              label={STRINGS.account.label}
+              value={
+                emails && emails.length > 0 ? (
+                  <span className="flex flex-col">
+                    {emails.map((email) => (
+                      <span key={email} className={cn('truncate', !hideEmails && 'select-text')}>
+                        {hideEmails ? maskEmail(email) : email}
+                      </span>
+                    ))}
+                  </span>
+                ) : emails === null ? (
+                  STRINGS.account.unreadable
+                ) : (
+                  STRINGS.account.none
+                )
+              }
+            />
+          )}
           <InfoRow
             icon={<Lock className="h-4 w-4" />}
             label={STRINGS.native.proxyLabel}

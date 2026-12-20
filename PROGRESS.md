@@ -27,6 +27,7 @@
 | S19 | Đóng gói NSIS | [x] | 2026-12-19 | Bộ cài NSIS x64 123.598.700 byte (~117,9 MiB), cài/gỡ thật trên máy Phúc ALL PASS |
 | S20 | Nghiệm thu theo Acceptance Criteria | [ ] | 2026-12-19 | Nghiệm thu dở: 26 Đạt / 2 Chưa test / 2 bỏ qua (ACCEPTANCE.md), bản 1.0.1; chờ Phúc test tay mục 7, 14 |
 | S21 | Hiện profile của trình duyệt gốc + sửa ẩn danh Edge | [x] | 2026-12-19 | Profile gốc chỉ đọc Local State, nhãn App/Trình duyệt gốc, Edge --inprivate; typecheck+build pass |
+| S22 | Hiện Gmail đã đăng nhập của profile Chrome | [x] | 2026-12-20 | Chỉ đọc Preferences, nút ẩn email, tìm theo email; s22-check đạt |
 
 ## Lệch spec đã chấp nhận
 _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
@@ -42,6 +43,14 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 - ~~(S02) Focus ring toàn cục dùng box-shadow → thay bóng đổ riêng của phần tử khi focus~~ — đã xử lý ở S06: component tương tác dùng `focus-visible:ring-*` Tailwind (components/ui/focusRing.ts), ring cộng với var(--tw-shadow) nên Button primary không mất shadow-glow; đã kiểm tra dark + light.
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
+
+### S22 — Hiện Gmail đã đăng nhập — 2026-12-20
+- Đã làm: dòng Gmail trên thẻ (App + gốc, chỉ Chrome), +N khi nhiều tài khoản, danh sách đủ trong Chi tiết profile gốc / rê chuột, tìm theo email, nút ẩn/hiện email ở header (REVIEW D21).
+- File chính: src/shared/google-accounts.ts, src/main/services/google-account-service.ts, useAccountStore.ts, GoogleAccountRow.tsx, lib/email.ts; thêm `hideEmails` vào AppSettings.
+- Cập nhật: khi focus app, khi profile mở/đóng, mỗi 5 giây khi đang nhìn app; main chỉ đọc lại file đã đổi.
+- Cách kiểm tra: `node scripts/dev/s22-check.mjs` (email giả; phần Chrome thật chỉ in số lượng). s21-check, s21-review, s21-status đạt. s21-check cần chạy riêng, máy bận thì các ca lọc có thể trượt vì chỉ chờ 0,4 giây.
+- CHƯA KIỂM CHỨNG — cần người dùng: đăng nhập/đăng xuất Google thật rồi xem thẻ đổi sau bao lâu.
+- Giới hạn: phiên Google hết hạn (bắt đăng nhập lại) vẫn hiện email. Chưa có trong bộ cài 1.1.0.
 
 ### Phát hành 1.1.0 — 2026-12-20
 - `npm run dist` → release/1.1.0/browser-profile-manager-1.1.0-setup.exe. Gồm S21 + 2 phần bổ sung.

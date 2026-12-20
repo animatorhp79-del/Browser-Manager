@@ -33,7 +33,9 @@ export const STRINGS = {
     sourceNative: 'Trình duyệt gốc',
     foundCount: (count: number): string => `${count} profile được tìm thấy`,
     createProfile: 'Tạo profile',
-    searchPlaceholder: 'Tìm theo tên, ghi chú...',
+    searchPlaceholder: 'Tìm theo tên, ghi chú, Gmail...',
+    hideEmails: 'Ẩn email',
+    showEmails: 'Hiện email',
     searchLabel: 'Tìm profile',
     filterLabel: 'Lọc theo trạng thái',
     filterAll: 'Tất cả',
@@ -237,6 +239,13 @@ export const STRINGS = {
         .filter((part) => part !== undefined)
         .join(' • '),
     shiftClickHint: 'Bấm Mở để chọn tuỳ chọn • Shift + bấm để mở ngay với tuỳ chọn mặc định'
+  },
+  account: {
+    label: 'Gmail',
+    loading: 'Đang đọc tài khoản...',
+    none: 'Chưa thấy Gmail',
+    unreadable: 'Chưa đọc được tài khoản',
+    unsupported: (browserName: string): string => `${browserName} không cho biết Gmail`
   },
   native: {
     badgeApp: 'App',

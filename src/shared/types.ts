@@ -168,6 +168,17 @@ export interface ProfileStatus {
 
 export interface AppSettings {
   theme: Theme
+  /** Che email trên thẻ profile (S22). */
+  hideEmails: boolean
+}
+
+/**
+ * Email Google đang đăng nhập theo profile Chrome (S22): app theo id, native theo nativeProfileKey.
+ * null = không đọc được; [] = không thấy tài khoản nào. Edge/Cốc Cốc không có mục.
+ */
+export interface GoogleAccounts {
+  app: Record<string, string[] | null>
+  native: Record<string, string[] | null>
 }
 
 /** Thông tin ứng dụng cho Settings/StatusBar (S17). isDev = !app.isPackaged. */

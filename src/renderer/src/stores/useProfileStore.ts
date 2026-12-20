@@ -5,6 +5,7 @@ import { matchesSearch } from '@shared/search'
 import type { CreateProfileInput, Profile, ProfileStatus, UpdateProfileInput } from '@shared/types'
 import { toastError } from '../lib/errors'
 import { STRINGS } from '../lib/strings'
+import { useAccountStore } from './useAccountStore'
 import { pushToast } from './useToastStore'
 import { useUIStore } from './useUIStore'
 
@@ -238,6 +239,7 @@ export function useFilteredProfiles(): Profile[] {
   const activeBrowser = useUIStore((state) => state.activeBrowser)
   const statusFilter = useUIStore((state) => state.statusFilter)
   const sourceFilter = useUIStore((state) => state.sourceFilter)
+  const accounts = useAccountStore((state) => state.accounts.app)
   const search = useUIStore((state) => state.search)
 
   return useMemo(
@@ -250,8 +252,13 @@ export function useFilteredProfiles(): Profile[] {
             const running = statuses[profile.id]?.running === true
             if (statusFilter === 'running' && !running) return false
             if (statusFilter === 'closed' && running) return false
-            return matchesSearch(search, profile.name, profile.notes)
+            return matchesSearch(
+              search,
+              profile.name,
+              profile.notes,
+              ...(accounts[profile.id] ?? [])
+            )
           }),
-    [profiles, statuses, activeBrowser, statusFilter, sourceFilter, search]
+    [profiles, statuses, activeBrowser, statusFilter, sourceFilter, search, accounts]
   )
 }

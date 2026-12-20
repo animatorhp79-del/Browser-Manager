@@ -15,6 +15,7 @@ import {
   listProfiles,
   updateProfile
 } from '../services/profile-service'
+import { listGoogleAccounts } from '../services/google-account-service'
 import { closeProfile, launchProfile, setLaunchNotifier } from '../services/browser-launcher'
 import {
   closeNativeProfile,
@@ -155,6 +156,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   ipcMain.handle(
     IPC.profiles.updateNativeNotes,
     wrapHandler((input: unknown) => updateNativeNotes(input))
+  )
+  ipcMain.handle(
+    IPC.profiles.googleAccounts,
+    wrapHandler(() => listGoogleAccounts())
   )
 
   // Proxies — thật (S11 CRUD, S12 test/testDraft).

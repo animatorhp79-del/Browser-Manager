@@ -1,10 +1,11 @@
 import { memo, useRef, useState, type Ref } from 'react'
 import { motion } from 'framer-motion'
 import { FileText, Info, Lock, Play, Square } from 'lucide-react'
-import { nativeStatusKey } from '@shared/native-profiles'
+import { nativeProfileKey, nativeStatusKey } from '@shared/native-profiles'
 import type { BrowserInfo, NativeProfile } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { STRINGS } from '../../lib/strings'
+import { useAccountStore } from '../../stores/useAccountStore'
 import { isBrowserMissing } from '../../stores/useBrowserStore'
 import { useNativeProfileStore } from '../../stores/useNativeProfileStore'
 import { useUIStore } from '../../stores/useUIStore'
@@ -12,6 +13,7 @@ import { BrowserIcon } from '../BrowserIcon'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { StatusDot } from '../ui/StatusDot'
+import { GoogleAccountRow } from './GoogleAccountRow'
 
 export interface NativeProfileCardProps {
   profile: NativeProfile
@@ -38,6 +40,9 @@ export const NativeProfileCard = memo(function NativeProfileCard({
   const openModal = useUIStore((state) => state.openModal)
   const launch = useNativeProfileStore((state) => state.launch)
   const close = useNativeProfileStore((state) => state.close)
+  const emails = useAccountStore(
+    (state) => state.accounts.native[nativeProfileKey(profile.browserId, profile.dirName)]
+  )
   const closing = useNativeProfileStore((state) =>
     state.closingKeys.has(nativeStatusKey(profile.browserId, profile.dirName))
   )
@@ -92,7 +97,9 @@ export const NativeProfileCard = memo(function NativeProfileCard({
           <StatusDot running={running} />
         </div>
 
-        <div className="mt-3 flex items-center gap-2 text-sm text-[var(--text-muted)]">
+        <GoogleAccountRow browserId={profile.browserId} emails={emails} />
+
+        <div className="mt-2 flex items-center gap-2 text-sm text-[var(--text-muted)]">
           <Lock className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 truncate" title={STRINGS.native.proxyLocked}>
             {STRINGS.native.proxyLocked}

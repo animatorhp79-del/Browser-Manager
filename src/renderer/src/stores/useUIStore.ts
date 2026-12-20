@@ -30,7 +30,10 @@ interface UIState {
   search: string
   statusFilter: StatusFilter
   sourceFilter: SourceFilter
+  /** Che email trên thẻ. true tới khi đọc xong cài đặt để không lộ email lúc khởi động. */
+  hideEmails: boolean
   modal: ModalState
+  toggleHideEmails: () => Promise<void>
   syncTheme: () => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
   toggleTheme: () => Promise<void>
@@ -64,12 +67,14 @@ export const useUIStore = create<UIState>((set, get) => ({
   search: '',
   statusFilter: 'all',
   sourceFilter: 'all',
+  hideEmails: true,
   modal: { type: 'none', openId: 0 },
 
   syncTheme: async () => {
     const request = themeRequest
     try {
       const settings = await window.api.app.getSettings()
+      set({ hideEmails: settings.hideEmails })
       // Người dùng đã đổi theme trong lúc chờ → giá trị vừa đọc là cũ, bỏ qua.
       if (request !== themeRequest) return
       savedTheme = settings.theme
@@ -103,6 +108,16 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+  toggleHideEmails: async () => {
+    const hideEmails = !get().hideEmails
+    set({ hideEmails })
+    try {
+      await window.api.app.setSettings({ hideEmails })
+    } catch (err) {
+      // Vẫn áp dụng cho phiên này, chỉ là không nhớ được cho lần sau.
+      toastError(err)
+    }
+  },
   setActiveBrowser: (activeBrowser) => set({ activeBrowser }),
   setSearch: (search) => set({ search }),
   setStatusFilter: (statusFilter) => set({ statusFilter }),

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Eye, EyeOff, Plus, Search } from 'lucide-react'
 import { STRINGS } from '../../lib/strings'
 import { useBrowserStore } from '../../stores/useBrowserStore'
 import { useFilteredNativeProfiles } from '../../stores/useNativeProfileStore'
 import { useFilteredProfiles } from '../../stores/useProfileStore'
 import { useUIStore, type SourceFilter, type StatusFilter } from '../../stores/useUIStore'
 import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 import { Input } from '../ui/Input'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
@@ -19,6 +20,8 @@ export function Header(): React.JSX.Element {
   const setStatusFilter = useUIStore((state) => state.setStatusFilter)
   const sourceFilter = useUIStore((state) => state.sourceFilter)
   const setSourceFilter = useUIStore((state) => state.setSourceFilter)
+  const hideEmails = useUIStore((state) => state.hideEmails)
+  const toggleHideEmails = useUIStore((state) => state.toggleHideEmails)
   const openModal = useUIStore((state) => state.openModal)
   const filteredCount = useFilteredProfiles().length + useFilteredNativeProfiles().length
 
@@ -57,14 +60,23 @@ export function Header(): React.JSX.Element {
             {STRINGS.header.foundCount(filteredCount)}
           </p>
         </div>
-        <Button
-          leftIcon={<Plus className="h-4 w-4" />}
-          title={STRINGS.shortcuts.createProfile}
-          onClick={() => openModal('profile-create')}
-          className="px-4 py-2.5"
-        >
-          {STRINGS.header.createProfile}
-        </Button>
+        <div className="flex items-center gap-2">
+          <IconButton
+            label={hideEmails ? STRINGS.header.showEmails : STRINGS.header.hideEmails}
+            aria-pressed={hideEmails}
+            onClick={() => void toggleHideEmails()}
+          >
+            {hideEmails ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </IconButton>
+          <Button
+            leftIcon={<Plus className="h-4 w-4" />}
+            title={STRINGS.shortcuts.createProfile}
+            onClick={() => openModal('profile-create')}
+            className="px-4 py-2.5"
+          >
+            {STRINGS.header.createProfile}
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

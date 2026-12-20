@@ -15,6 +15,7 @@ import { ConfirmHost } from './components/ui/ConfirmDialog'
 import { hasOpenModal } from './components/ui/modal-stack'
 import { ToastStack } from './components/ui/ToastStack'
 import { errorMessage } from './lib/errors'
+import { useAccountStore } from './stores/useAccountStore'
 import { useBrowserStore } from './stores/useBrowserStore'
 import { useNativeProfileStore } from './stores/useNativeProfileStore'
 import { useProfileStore } from './stores/useProfileStore'
@@ -45,6 +46,7 @@ function App(): React.JSX.Element {
   const loadBrowsers = useBrowserStore((state) => state.load)
   const loadProfiles = useProfileStore((state) => state.load)
   const loadNativeProfiles = useNativeProfileStore((state) => state.load)
+  const loadAccounts = useAccountStore((state) => state.load)
   const loadProxies = useProxyStore((state) => state.load)
   const syncTheme = useUIStore((state) => state.syncTheme)
 
@@ -52,10 +54,11 @@ function App(): React.JSX.Element {
     void loadBrowsers()
     void loadProfiles()
     void loadNativeProfiles()
+    void loadAccounts()
     void loadProxies()
     void syncTheme()
     void showStartupWarnings()
-  }, [loadBrowsers, loadProfiles, loadNativeProfiles, loadProxies, syncTheme])
+  }, [loadBrowsers, loadProfiles, loadNativeProfiles, loadAccounts, loadProxies, syncTheme])
 
   // Phím tắt toàn cục (S18): Ctrl+N tạo profile, Ctrl+F focus ô tìm kiếm,
   // Ctrl+P mở quản lý proxy. Hỏi modal-stack (cái đang hiện thật) chứ không
