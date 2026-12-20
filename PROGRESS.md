@@ -44,13 +44,18 @@ _(ghi lại mọi chỗ làm khác SPEC/UI_SPEC/REVIEW kèm lý do)_
 
 ## Ghi chú bàn giao (mới nhất ở trên cùng)
 
+### Phát hành 1.2.0 — 2026-12-20
+- `npm run dist` → release/1.2.0/browser-profile-manager-1.2.0-setup.exe. Gồm 1.1.0 + S22.
+- Kiểm tra trên bản đóng gói: s19-check, s19-review (cài mới, cài đè, gỡ trong thư mục tạm), s20-review, s21-status, s22-check (hai bài sau đặt `APP_EXE`).
+- Chưa ký số. CHƯA KIỂM CHỨNG — cần người dùng: cài bằng giao diện (ACCEPTANCE mục 14).
+
 ### S22 — Hiện Gmail đã đăng nhập — 2026-12-20
 - Đã làm: dòng Gmail trên thẻ (App + gốc, chỉ Chrome), +N khi nhiều tài khoản, danh sách đủ trong Chi tiết profile gốc / rê chuột, tìm theo email, nút ẩn/hiện email ở header (REVIEW D21).
 - File chính: src/shared/google-accounts.ts, src/main/services/google-account-service.ts, useAccountStore.ts, GoogleAccountRow.tsx, lib/email.ts; thêm `hideEmails` vào AppSettings.
 - Cập nhật: khi focus app, khi profile mở/đóng, mỗi 5 giây khi đang nhìn app; main chỉ đọc lại file đã đổi.
 - Cách kiểm tra: `node scripts/dev/s22-check.mjs` (email giả; phần Chrome thật chỉ in số lượng). s21-check, s21-review, s21-status đạt. s21-check cần chạy riêng, máy bận thì các ca lọc có thể trượt vì chỉ chờ 0,4 giây.
 - CHƯA KIỂM CHỨNG — cần người dùng: đăng nhập/đăng xuất Google thật rồi xem thẻ đổi sau bao lâu.
-- Giới hạn: phiên Google hết hạn (bắt đăng nhập lại) vẫn hiện email. Chưa có trong bộ cài 1.1.0.
+- Giới hạn: phiên Google hết hạn (bắt đăng nhập lại) vẫn hiện email.
 
 ### Phát hành 1.1.0 — 2026-12-20
 - `npm run dist` → release/1.1.0/browser-profile-manager-1.1.0-setup.exe. Gồm S21 + 2 phần bổ sung.

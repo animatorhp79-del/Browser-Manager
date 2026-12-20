@@ -248,18 +248,14 @@ try {
     ev(
       `(()=>{const i=document.querySelector('[data-testid="profile-search"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(text)});i.dispatchEvent(new Event('input',{bubbles:true}))})()`
     )
+  const shows = (want) => until(async () => Object.keys(await cards()).join() === want, 5000)
+  const all = Object.keys(await cards()).join()
   await type('congty.vn')
-  await sleep(700)
-  check(
-    'tìm theo email phụ',
-    Object.keys(await cards()).join() === 'Nhiều',
-    Object.keys(await cards()).join()
-  )
+  check('tìm theo email phụ', await shows('Nhiều'), Object.keys(await cards()).join())
   await type('trong.app')
-  await sleep(700)
-  check('tìm theo email của profile app', Object.keys(await cards()).join() === 'Của app')
+  check('tìm theo email của profile app', await shows('Của app'))
   await type('')
-  await sleep(700)
+  check('xoá ô tìm → hiện lại đủ', await shows(all))
 
   // Chi tiết + ẩn email.
   await ev(
