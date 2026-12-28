@@ -4,3 +4,8 @@ dist
 release
 *.log
 .env
+.env.*
+!.env.example
+
+# File của dự án khác, không thuộc repo này
+yt-studio-hub-web.zip
